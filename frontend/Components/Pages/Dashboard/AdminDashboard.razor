@@ -1,5 +1,6 @@
 @page "/dashboard"
 @layout AdminLayout
+@attribute [Authorize(Roles = "ADMIN")]
 
 <PageTitle>Dashboard</PageTitle>
 

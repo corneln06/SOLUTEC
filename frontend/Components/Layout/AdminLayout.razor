@@ -1,3 +1,4 @@
+
 @inherits LayoutComponentBase
 
 <div class="app">
@@ -29,16 +30,18 @@
             </NavLink>
         </nav>
 
-        <div class="user">
-            <div class="avatar">AP</div>
-            <div class="user-info">
-                <div class="user-name">Ana Popescu</div>
-                <div class="user-role">Administrator</div>
+        <AuthorizeView>
+            <div class="user">
+                <div class="avatar">AP</div>
+                <div class="user-info">
+                    <div class="user-name">@context.User.Identity?.Name</div>
+                    <div class="user-role">Administrator</div>
+                </div>
+                <button class="logout" title="Log out">
+                    <span class="icon icon-logout"></span>
+                </button>
             </div>
-            <button class="logout" title="Log out">
-                <span class="icon icon-logout"></span>
-            </button>
-        </div>
+        </AuthorizeView>
     </aside>
 
     <div class="main">
