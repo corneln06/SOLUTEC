@@ -1,0 +1,37 @@
+@using System.Globalization
+
+<div class="card @(IsOverdue ? "card-overdue" : "")">
+    <div class="card-top">
+        <span class="card-title">@Client</span>
+        @if (IsOverdue)
+        {
+            <span class="overdue-badge">Overdue</span>
+        }
+    </div>
+    <div class="card-meta">
+        <span><span class="icon icon-pin"></span>@Zone</span>
+        <span class="@(IsOverdue ? "date-overdue" : "")">
+            <span class="icon icon-calendar"></span>@Deadline.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+        </span>
+    </div>
+    <div class="progress">
+        <div class="progress-fill @ProgressClass" style="width: @(ProgressPercent)%"></div>
+    </div>
+    <div class="card-items">@ItemsDone / @ItemsTotal items done</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Client { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Zone { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public DateOnly Deadline { get; set; }
+    [Parameter] public int ItemsDone { get; set; }
+    [Parameter] public int ItemsTotal { get; set; }
+    [Parameter] public bool IsOverdue { get; set; }
+
+    private int ProgressPercent => ItemsTotal == 0 ? 0 : ItemsDone * 100 / ItemsTotal;
+
+    private string ProgressClass =>
+        IsOverdue ? "progress-overdue"
+        : ItemsTotal > 0 && ItemsDone == ItemsTotal ? "progress-done"
+        : "";
+}
