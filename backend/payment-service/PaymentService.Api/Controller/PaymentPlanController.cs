@@ -1,0 +1,132 @@
+using Microsoft.AspNetCore.Mvc;
+using PaymentService.Api.DTOs.PaymentPlan;
+using PaymentService.Api.Model;
+using PaymentService.Api.RepositoryContracts;
+
+namespace PaymentService.Api.Controller;
+
+[ApiController]
+[Route("/payment-plans")]
+public class PaymentPlanController : ControllerBase
+{
+    private readonly IPaymentPlanRepository paymentPlanRepository;
+
+    public PaymentPlanController(IPaymentPlanRepository paymentPlanRepository)
+    {
+        this.paymentPlanRepository = paymentPlanRepository;
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<PaymentPlanDto>> CreatePaymentPlanAsync(
+        [FromBody] CreatePaymentPlanDto request)
+    {
+        try
+        {
+            PaymentPlan paymentPlan = new()
+            {
+                ProjectId = request.ProjectId,
+                BudgetWithoutTax = request.BudgetWithoutTax,
+                TaxRate = request.TaxRate ?? 0.21m
+            };
+
+            PaymentPlan created = await paymentPlanRepository.AddPaymentPlanAsync(paymentPlan);
+            return Created($"/payment-plans/{created.Id}", ToDto(created));
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, e.Message);
+        }
+    }
+
+    [HttpGet("{id:long}")]
+    public async Task<ActionResult<PaymentPlanDto>> GetPaymentPlanAsync([FromRoute] long id)
+    {
+        try
+        {
+            PaymentPlan paymentPlan = await paymentPlanRepository.GetPaymentPlanAsync(id);
+            return Ok(ToDto(paymentPlan));
+        }
+        catch (InvalidOperationException e)
+        {
+            return NotFound(e.Message);
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, e.Message);
+        }
+    }
+
+    [HttpGet]
+    public ActionResult<IEnumerable<PaymentPlanDto>> GetPaymentPlans(
+        [FromQuery] long? projectId)
+    {
+        try
+        {
+            IQueryable<PaymentPlan> query = paymentPlanRepository.GetAllPaymentPlans();
+
+            if (projectId is not null)
+                query = query.Where(p => p.ProjectId == projectId);
+
+            List<PaymentPlanDto> result = query.AsEnumerable().Select(ToDto).ToList();
+            return Ok(result);
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, e.Message);
+        }
+    }
+
+    [HttpPut("{id:long}")]
+    public async Task<ActionResult> UpdatePaymentPlanAsync(
+        [FromRoute] long id,
+        [FromBody] UpdatePaymentPlanDto request)
+    {
+        try
+        {
+            PaymentPlan existing = await paymentPlanRepository.GetPaymentPlanAsync(id);
+
+            existing.BudgetWithoutTax = request.BudgetWithoutTax;
+            existing.TaxRate = request.TaxRate;
+
+            await paymentPlanRepository.UpdatePaymentPlanAsync(existing);
+            return NoContent();
+        }
+        catch (InvalidOperationException e)
+        {
+            return NotFound(e.Message);
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, e.Message);
+        }
+    }
+
+    [HttpDelete("{id:long}")]
+    public async Task<ActionResult> DeletePaymentPlanAsync([FromRoute] long id)
+    {
+        try
+        {
+            await paymentPlanRepository.DeletePaymentPlanAsync(id);
+            return NoContent();
+        }
+        catch (InvalidOperationException e)
+        {
+            return NotFound(e.Message);
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, e.Message);
+        }
+    }
+
+    private static PaymentPlanDto ToDto(PaymentPlan paymentPlan)
+    {
+        return new PaymentPlanDto(
+            Id: paymentPlan.Id,
+            ProjectId: paymentPlan.ProjectId,
+            BudgetWithoutTax: paymentPlan.BudgetWithoutTax,
+            TaxRate: paymentPlan.TaxRate,
+            Budget: paymentPlan.Budget
+        );
+    }
+}

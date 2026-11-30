@@ -1,24 +1,34 @@
+using Microsoft.EntityFrameworkCore;
+using PaymentService.Api.Data;
+using PaymentService.Api.Repository;
+using PaymentService.Api.RepositoryContracts;
+
 DotNetEnv.Env.Load();
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
-
-var app = builder.Build();
 var connStr = builder.Configuration.GetConnectionString("PaymentDB");
 var coreAddress = builder.Configuration["CoreGrpc:Address"];
-// Configure the HTTP request pipeline.
+Console.WriteLine($"Conn string loaded: {(connStr is null ? "NO" : "YES")}");
+
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+
+builder.Services.AddDbContext<PaymentDbContext>(options =>
+    options.UseNpgsql(connStr));
+
+builder.Services.AddScoped<IInstallmentRepository, InstallmentRepository>();
+builder.Services.AddScoped<IPaymentPlanRepository, PaymentPlanRepository>();
+builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+
+var app = builder.Build();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-Console.WriteLine($"Conn string loaded: {(connStr is null ? "NO" : "YES")}");
+
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
