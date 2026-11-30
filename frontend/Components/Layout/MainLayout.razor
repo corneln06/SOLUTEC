@@ -1,10 +1,23 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@inject SimpleAuthProvider AuthProvider
+@inject NavigationManager Nav
 
 <header class="topbar">
     <a href="" class="brand">SOLUTEC</a>
-    <nav>
-        <NavLink href="login">Log in</NavLink>
-    </nav>
+<nav>
+    <AuthorizeView Roles="ADMIN">
+        <NavLink href="users">Users</NavLink>
+    </AuthorizeView>
+    <AuthorizeView>
+        <Authorized>
+            <span>@context.User.Identity?.Name</span>
+            <button class="btn btn-small" @onclick="Logout">Log out</button>
+        </Authorized>
+        <NotAuthorized>
+            <NavLink href="login">Log in</NavLink>
+        </NotAuthorized>
+    </AuthorizeView>
+</nav>
 </header>
 
 <main class="content">
@@ -16,3 +29,11 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private async Task Logout()
+    {
+        await AuthProvider.LogoutAsync();
+        Nav.NavigateTo("login");
+    }
+}

@@ -1,5 +1,7 @@
 using Solutec.Frontend.Components;
 using Solutec.Frontend.Services;
+using Microsoft.AspNetCore.Components.Authorization;
+using Solutec.Frontend.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +12,9 @@ builder.Services.AddRazorComponents()
 var gatewayUrl = builder.Configuration["Gateway:BaseUrl"]!;
 builder.Services.AddHttpClient<IAuthService, HttpAuthService>(c =>
     c.BaseAddress = new Uri(gatewayUrl));
-
+builder.Services.AddScoped<SimpleAuthProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SimpleAuthProvider>());
+builder.Services.AddAuthorizationCore();
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
