@@ -3,6 +3,7 @@
 @using Solutec.Frontend.Models
 @using Solutec.Frontend.Services
 @inject SimpleAuthProvider AuthProvider
+@inject NavigationManager Navigation
 
 <PageTitle>Log in</PageTitle>
 
@@ -60,6 +61,7 @@
         {
             await AuthProvider.LoginAsync(model);
             success = $"Welcome, {model.UserName}!";
+            Navigation.NavigateTo("/dashboard");
         }
         catch (AuthException ex)
         {
