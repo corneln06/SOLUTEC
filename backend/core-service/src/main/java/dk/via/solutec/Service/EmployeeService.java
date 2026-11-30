@@ -11,7 +11,7 @@ public interface EmployeeService {
 
   Employee getEmployeeById(Long id);
 
-  Employee createEmployee(EmployeeRequest request);
+  Employee addEmployee(EmployeeRequest request);
 
   Employee updateEmployee(Long id, EmployeeRequest request);
 

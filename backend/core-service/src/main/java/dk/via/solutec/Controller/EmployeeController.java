@@ -37,7 +37,7 @@ public class EmployeeController {
   @Operation(summary = "Create an employee account with a role")
   @PostMapping
   public ResponseEntity<Employee> create(@RequestBody EmployeeRequest request) {
-    Employee created = employeeService.createEmployee(request);
+    Employee created = employeeService.addEmployee(request);
     URI location = ServletUriComponentsBuilder.fromCurrentRequest()
         .path("/{id}").buildAndExpand(created.getId()).toUri();
     return ResponseEntity.created(location).body(created);

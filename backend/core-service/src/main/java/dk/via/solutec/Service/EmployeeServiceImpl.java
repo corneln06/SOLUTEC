@@ -31,7 +31,7 @@ public class EmployeeServiceImpl implements EmployeeService {
   }
 
   @Override
-  public Employee createEmployee(EmployeeRequest request) {
+  public Employee addEmployee(EmployeeRequest request) {
     validate(request, true);
     if (employeeRepository.existsByUserName(request.userName())) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "This username is already taken");
