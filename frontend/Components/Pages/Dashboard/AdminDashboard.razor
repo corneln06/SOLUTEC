@@ -1,0 +1,247 @@
+@page "/dashboard"
+@layout AdminLayout
+
+<PageTitle>Dashboard</PageTitle>
+
+<header class="topbar">
+    <h1>Dashboard</h1>
+    <div class="topbar-right">
+        <button class="bell" title="Notifications">
+            <span class="icon icon-bell"></span>
+            <span class="badge">3</span>
+        </button>
+    </div>
+</header>
+
+<section class="page">
+    <div class="toolbar">
+        <button class="tool-btn">
+            <span class="icon icon-filter"></span>
+            Zone: All zones
+            <span class="icon icon-chevron"></span>
+        </button>
+        <button class="tool-btn tool-btn-active">
+            <span class="icon icon-sort"></span>
+            Sort by deadline
+        </button>
+        <span class="project-count">10 active projects</span>
+        <div class="toolbar-actions">
+            <button class="new-zone">+ New Zone</button>
+            <button class="new-project">+ New Project</button>
+        </div>
+    </div>
+
+    <div class="board">
+        <!-- Planning & budget -->
+        <div class="column">
+            <div class="column-header">
+                <span class="dot dot-planning"></span>
+                <span class="column-title">Planning &amp; budget</span>
+                <span class="column-count">2</span>
+            </div>
+
+            <div class="card card-overdue">
+                <div class="card-top">
+                    <span class="card-title">Andersen Residence</span>
+                    <span class="overdue-badge">Overdue</span>
+                </div>
+                <div class="card-client">Mette Andersen</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>North</span>
+                    <span class="date-overdue"><span class="icon icon-calendar"></span>24 Nov 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill progress-overdue" style="width: 0%"></div></div>
+                <div class="card-items">0 / 4 items done</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Lakeview Apt. 4B</span>
+                </div>
+                <div class="card-client">Jonas Holm</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>South</span>
+                    <span><span class="icon icon-calendar"></span>15 Dec 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill" style="width: 0%"></div></div>
+                <div class="card-items">0 / 3 items done</div>
+            </div>
+        </div>
+
+        <!-- Building -->
+        <div class="column">
+            <div class="column-header">
+                <span class="dot dot-building"></span>
+                <span class="column-title">Building</span>
+                <span class="column-count">4</span>
+            </div>
+
+            <div class="card card-overdue">
+                <div class="card-top">
+                    <span class="card-title">Kraft Townhouse</span>
+                    <span class="overdue-badge">Overdue</span>
+                </div>
+                <div class="card-client">Lena Kraft</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>West</span>
+                    <span class="date-overdue"><span class="icon icon-calendar"></span>26 Nov 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill progress-overdue" style="width: 40%"></div></div>
+                <div class="card-items">2 / 5 items done</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Villa Moreno</span>
+                </div>
+                <div class="card-client">Carlos Moreno</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>Centre</span>
+                    <span><span class="icon icon-calendar"></span>03 Dec 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill" style="width: 17%"></div></div>
+                <div class="card-items">1 / 6 items done</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Birchwood Villa</span>
+                </div>
+                <div class="card-client">Sofie Berg</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>Centre</span>
+                    <span><span class="icon icon-calendar"></span>05 Dec 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill" style="width: 38%"></div></div>
+                <div class="card-items">3 / 8 items done</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Nordic Office Annex</span>
+                </div>
+                <div class="card-client">Nordic Build ApS</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>East</span>
+                    <span><span class="icon icon-calendar"></span>19 Dec 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill" style="width: 10%"></div></div>
+                <div class="card-items">1 / 10 items done</div>
+            </div>
+        </div>
+
+        <!-- Install -->
+        <div class="column">
+            <div class="column-header">
+                <span class="dot dot-install"></span>
+                <span class="column-title">Install</span>
+                <span class="column-count">2</span>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Harbor View Flat</span>
+                </div>
+                <div class="card-client">Peter Lund</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>South</span>
+                    <span><span class="icon icon-calendar"></span>01 Dec 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill" style="width: 83%"></div></div>
+                <div class="card-items">5 / 6 items done</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Old Mill Renovation</span>
+                </div>
+                <div class="card-client">Maria Ilie</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>North</span>
+                    <span><span class="icon icon-calendar"></span>10 Dec 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill progress-done" style="width: 100%"></div></div>
+                <div class="card-items">4 / 4 items done</div>
+            </div>
+        </div>
+
+        <!-- Closure -->
+        <div class="column">
+            <div class="column-header">
+                <span class="dot dot-closure"></span>
+                <span class="column-title">Closure</span>
+                <span class="column-count">1</span>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Sunset Terrace</span>
+                </div>
+                <div class="card-client">Henrik Dahl</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>West</span>
+                    <span><span class="icon icon-calendar"></span>20 Nov 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill progress-done" style="width: 100%"></div></div>
+                <div class="card-items">6 / 6 items done</div>
+            </div>
+        </div>
+
+        <!-- Afterservice -->
+        <div class="column">
+            <div class="column-header">
+                <span class="dot dot-afterservice"></span>
+                <span class="column-title">Afterservice</span>
+                <span class="column-count">1</span>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Greenfield House</span>
+                </div>
+                <div class="card-client">Ida Kjær</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>East</span>
+                    <span><span class="icon icon-calendar"></span>14 Nov 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill progress-done" style="width: 100%"></div></div>
+                <div class="card-items">4 / 4 items done</div>
+            </div>
+        </div>
+
+        <!-- Completed -->
+        <div class="column column-completed">
+            <div class="column-header">
+                <span class="dot dot-completed"></span>
+                <span class="column-title">Completed</span>
+                <span class="column-count">2</span>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Riverside Loft</span>
+                </div>
+                <div class="card-client">Tomas Nyberg</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>Centre</span>
+                    <span><span class="icon icon-calendar"></span>28 Oct 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill progress-done" style="width: 100%"></div></div>
+                <div class="card-items">3 / 3 items done</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-title">Maple Court</span>
+                </div>
+                <div class="card-client">Anna Svensson</div>
+                <div class="card-meta">
+                    <span><span class="icon icon-pin"></span>West</span>
+                    <span><span class="icon icon-calendar"></span>05 Nov 2026</span>
+                </div>
+                <div class="progress"><div class="progress-fill progress-done" style="width: 100%"></div></div>
+                <div class="card-items">5 / 5 items done</div>
+            </div>
+        </div>
+    </div>
+</section>
