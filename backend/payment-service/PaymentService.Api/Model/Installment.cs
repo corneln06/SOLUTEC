@@ -12,5 +12,5 @@ public class Installment
     public decimal InterestAmount { get; set; }
         
     public DateOnly DueDate { get; set; }
-    public DateOnly PaidDate { get; set; }
+    public DateOnly? PaidDate { get; set; }
 }

@@ -2,7 +2,7 @@
 @page "/login"
 @using Solutec.Frontend.Models
 @using Solutec.Frontend.Services
-@inject IAuthService Auth
+@inject SimpleAuthProvider AuthProvider
 
 <PageTitle>Log in</PageTitle>
 
@@ -11,10 +11,6 @@
         <h1>Log in</h1>
         <p class="subtitle">Welcome back to SOLUTEC</p>
 
-        @if (Registered && success is null)
-        {
-            <p class="form-success">Account created, you can log in now.</p>
-        }
 
         <EditForm Model="model" OnValidSubmit="HandleLogin">
             <DataAnnotationsValidator />
@@ -46,13 +42,10 @@
             </button>
         </EditForm>
 
-        <p class="switch">No account? <a href="register">Sign up</a></p>
     </div>
 </div>
 
 @code {
-    [SupplyParameterFromQuery] public bool Registered { get; set; }
-
     private LoginRequest model = new();
     private string? error;
     private string? success;
@@ -65,8 +58,8 @@
         busy = true;
         try
         {
-            var user = await Auth.LoginAsync(model);
-            success = $"Welcome, {user.UserName}! Role: {user.Role ?? "none"}";
+            await AuthProvider.LoginAsync(model);
+            success = $"Welcome, {model.UserName}!";
         }
         catch (AuthException ex)
         {
