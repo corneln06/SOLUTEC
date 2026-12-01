@@ -1,5 +1,6 @@
 @page "/payments"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = "ADMIN")]
 @using System.Globalization
 
 <PageTitle>Payments</PageTitle>
