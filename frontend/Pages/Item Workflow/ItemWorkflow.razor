@@ -1,0 +1,173 @@
+@page "/workflows"
+@* @attribute [Authorize(Roles = "ADMIN")] *@
+
+<PageTitle>Workflows</PageTitle>
+
+<SectionContent SectionName="page-title">Workflows</SectionContent>
+
+<section class="page">
+    <div class="toolbar">
+        <p class="intro">
+            Each item type has a fixed list of steps. Every item of that type in a project
+            goes through these steps in order, and each step is done by one role.
+        </p>
+        <button class="new-type">+ New Item Type</button>
+    </div>
+
+    <div class="panels">
+        <div class="list-card">
+            <div class="list-header">
+                <span>Item types</span>
+                <CountBadge Text="@itemTypes.Count.ToString()" />
+            </div>
+            @foreach (var type in itemTypes)
+            {
+                <ItemTypeListItem Name="@type.Name"
+                                  StepCount="type.Steps.Count"
+                                  IsSelected="type == selected"
+                                  OnSelect="() => Select(type)" />
+            }
+        </div>
+
+        <div class="detail-card">
+            <div class="detail-header">
+                <div>
+                    <h2>@selected.Name</h2>
+                    <div class="detail-meta">
+                        <CountBadge Text="@($"{selected.Steps.Count} steps")" />
+                        <CountBadge Text="@RoleCountText(selected)" />
+                    </div>
+                </div>
+                <div class="detail-actions">
+                    @if (isEditing)
+                    {
+                        <button class="btn btn-primary" @onclick="() => isEditing = false">Done</button>
+                    }
+                    else
+                    {
+                        <button class="btn" @onclick="() => isEditing = true">Edit</button>
+                        <button class="btn btn-danger">Delete</button>
+                    }
+                </div>
+            </div>
+
+            <div class="steps">
+                @for (int i = 0; i < selected.Steps.Count; i++)
+                {
+                    var index = i;
+                    var step = selected.Steps[index];
+                    <WorkflowStepRow Number="index + 1"
+                                     Name="@step.Name"
+                                     Role="@step.Role"
+                                     IsFirst="index == 0"
+                                     IsLast="index == selected.Steps.Count - 1"
+                                     ShowReorder="isEditing"
+                                     OnMoveUp="() => Move(index, -1)"
+                                     OnMoveDown="() => Move(index, 1)" />
+                }
+            </div>
+
+            <p class="note">
+                <span class="note-icon">i</span>
+                Changing a workflow only affects new projects. Items already added to a project keep the steps they were created with.
+            </p>
+        </div>
+    </div>
+</section>
+
+@code {
+    // once the backend is done replace placeholders
+    private class ItemType
+    {
+        public string Name { get; init; } = "";
+        public List<Step> Steps { get; init; } = new();
+    }
+
+    private record Step(string Name, string Role);
+
+    private readonly List<ItemType> itemTypes = new()
+    {
+        new()
+        {
+            Name = "Window",
+            Steps = new()
+            {
+                new("Measure on site", "SURVEYOR"),
+                new("Cut profiles", "WORKSHOP"),
+                new("Assemble frame", "WORKSHOP"),
+                new("Install glass", "WORKSHOP"),
+                new("Install on site", "SURVEYOR")
+            }
+        },
+        new()
+        {
+            Name = "Door",
+            Steps = new()
+            {
+                new("Measure on site", "SURVEYOR"),
+                new("Cut profiles", "WORKSHOP"),
+                new("Assemble frame", "WORKSHOP"),
+                new("Install on site", "SURVEYOR")
+            }
+        },
+        new()
+        {
+            Name = "Sliding door",
+            Steps = new()
+            {
+                new("Measure on site", "SURVEYOR"),
+                new("Cut profiles", "WORKSHOP"),
+                new("Assemble frame", "WORKSHOP"),
+                new("Fit rails", "WORKSHOP"),
+                new("Install on site", "SURVEYOR")
+            }
+        },
+        new()
+        {
+            Name = "Glass facade",
+            Steps = new()
+            {
+                new("Measure on site", "SURVEYOR"),
+                new("Prepare drawings", "SURVEYOR"),
+                new("Cut profiles", "WORKSHOP"),
+                new("Install on site", "SURVEYOR")
+            }
+        },
+        new()
+        {
+            Name = "Railing",
+            Steps = new()
+            {
+                new("Measure on site", "SURVEYOR"),
+                new("Weld and assemble", "WORKSHOP"),
+                new("Install on site", "SURVEYOR")
+            }
+        }
+    };
+
+    private ItemType selected = null!;
+    private bool isEditing;
+
+    protected override void OnInitialized() => selected = itemTypes[0];
+
+    private void Select(ItemType type)
+    {
+        selected = type;
+        isEditing = false;
+    }
+
+    private void Move(int index, int direction)
+    {
+        var target = index + direction;
+        if (target < 0 || target >= selected.Steps.Count)
+            return;
+
+        (selected.Steps[index], selected.Steps[target]) = (selected.Steps[target], selected.Steps[index]);
+    }
+
+    private static string RoleCountText(ItemType type)
+    {
+        var count = type.Steps.Select(s => s.Role).Distinct().Count();
+        return count == 1 ? "1 role" : $"{count} roles";
+    }
+}

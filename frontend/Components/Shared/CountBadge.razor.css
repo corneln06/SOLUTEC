@@ -1,0 +1,10 @@
+.count-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef0f3;
+  color: #4b5563;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -1,0 +1,14 @@
+<button class="item-type @(IsSelected ? "selected" : "")" @onclick="OnSelect">
+    <span class="name">@Name</span>
+    <CountBadge Text="@StepText" />
+    <span class="chevron">›</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public int StepCount { get; set; }
+    [Parameter] public bool IsSelected { get; set; }
+    [Parameter] public EventCallback OnSelect { get; set; }
+
+    private string StepText => StepCount == 1 ? "1 step" : $"{StepCount} steps";
+}
