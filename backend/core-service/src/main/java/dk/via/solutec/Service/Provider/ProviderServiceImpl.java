@@ -23,14 +23,14 @@ public class ProviderServiceImpl implements ProviderService {
 
     @Override
     public Provider addProvider(CreateProviderDto request) {
-        if (isBlank(request.Provider())) {
+        if (isBlank(request.provider())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provider name is required");
         }
 
-        if (providerRepository.existsByProviderName(request.Provider())){
+        if (providerRepository.existsByProviderName(request.provider())){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A provider with this name already exists");
         }
-        Provider provider = new Provider(request.Provider());
+        Provider provider = new Provider(request.provider());
         return providerRepository.save(provider);
 
     }

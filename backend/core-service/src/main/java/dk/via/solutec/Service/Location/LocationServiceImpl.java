@@ -23,14 +23,14 @@ public class LocationServiceImpl implements LocationService{
 
     @Override
     public Location addLocation(CreateLocationDto request) {
-        if (isBlank(request.Location())) {
+        if (isBlank(request.location())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Location name is required");
         }
 
-        if (locationRepository.existsByLocation(request.Location())){
+        if (locationRepository.existsByLocation(request.location())){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A location with this name already exists");
         }
-        Location location = new Location(request.Location());
+        Location location = new Location(request.location());
         return locationRepository.save(location);
 
     }
