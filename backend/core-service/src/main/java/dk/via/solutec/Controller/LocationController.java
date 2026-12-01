@@ -39,8 +39,8 @@ public class LocationController {
     }
 
     @Operation(summary = "Delete a location")
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@Parameter String location) {
+    @DeleteMapping("/{location}")
+    public ResponseEntity<Void> delete(@PathVariable String location) {
         locationService.deleteLocation(location);
         return ResponseEntity.noContent().build();
     }
