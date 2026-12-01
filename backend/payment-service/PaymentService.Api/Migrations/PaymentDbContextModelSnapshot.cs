@@ -48,7 +48,7 @@ namespace PaymentService.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateOnly>("PaidDate")
+                    b.Property<DateOnly?>("PaidDate")
                         .HasColumnType("date");
 
                     b.Property<long>("PaymentPlanId")

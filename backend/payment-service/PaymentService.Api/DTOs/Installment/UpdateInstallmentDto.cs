@@ -1,3 +1,12 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace PaymentService.Api.DTOs.Installment;
 
-public record UpdateInstallmentDto(string Method, Boolean IsPaid, decimal Amount, decimal InterestAmount, DateOnly DueDate, DateOnly? PaidDate);
+public record UpdateInstallmentDto(
+    [Required] string Method,
+    [Range(0.01, double.MaxValue)] decimal Amount,
+    [Range(0, double.MaxValue)] decimal InterestAmount,
+    DateOnly DueDate,
+    bool IsPaid,
+    DateOnly? PaidDate
+);

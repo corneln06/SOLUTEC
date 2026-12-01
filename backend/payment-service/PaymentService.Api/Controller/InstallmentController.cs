@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PaymentService.Api.DTOs.Installment;
 using PaymentService.Api.Model;
 using PaymentService.Api.RepositoryContracts;
@@ -24,15 +26,21 @@ public class InstallmentController : ControllerBase
         {
             Installment installment = new()
             {
-                PaymentPlanId = request.InstallmentId,
+                PaymentPlanId = request.PaymentPlanId,
                 Method = request.Method,
                 Amount = request.Amount,
+                InterestAmount = request.InterestAmount,
                 DueDate = request.DueDate,
-                IsPaid = false
+                IsPaid = false,
+                PaidDate = null
             };
 
             Installment created = await installmentRepository.AddInstallmentAsync(installment);
             return Created($"/installments/{created.Id}", ToDto(created));
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: "23503" })
+        {
+            return BadRequest($"Payment plan {request.PaymentPlanId} does not exist.");
         }
         catch (Exception e)
         {
@@ -40,8 +48,8 @@ public class InstallmentController : ControllerBase
         }
     }
 
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<InstallmentDto>> GetInstallmentAsync([FromRoute] int id)
+    [HttpGet("{id:long}")]
+    public async Task<ActionResult<InstallmentDto>> GetInstallmentAsync([FromRoute] long id)
     {
         try
         {
@@ -64,7 +72,7 @@ public class InstallmentController : ControllerBase
     {
         try
         {
-            IQueryable<Installment> query = installmentRepository.GetAllInstallmentsAsync();
+            IQueryable<Installment> query = installmentRepository.GetAllInstallments();
 
             if (paymentPlanId is not null)
                 query = query.Where(i => i.PaymentPlanId == paymentPlanId);
@@ -78,18 +86,24 @@ public class InstallmentController : ControllerBase
         }
     }
 
-    [HttpPut("{id:int}")]
+    [HttpPut("{id:long}")]
     public async Task<ActionResult> UpdateInstallmentAsync(
-        [FromRoute] int id,
+        [FromRoute] long id,
         [FromBody] UpdateInstallmentDto request)
     {
+        if (request.IsPaid && request.PaidDate is null)
+            return BadRequest("Payment date is required for paid installments.");
+
         try
         {
             Installment existing = await installmentRepository.GetInstallmentAsync(id);
 
+            existing.Method = request.Method;
             existing.Amount = request.Amount;
+            existing.InterestAmount = request.InterestAmount;
             existing.DueDate = request.DueDate;
             existing.IsPaid = request.IsPaid;
+            existing.PaidDate = request.IsPaid ? request.PaidDate : null;
 
             await installmentRepository.UpdateInstallmentAsync(existing);
             return NoContent();
@@ -104,8 +118,8 @@ public class InstallmentController : ControllerBase
         }
     }
 
-    [HttpDelete("{id:int}")]
-    public async Task<ActionResult> DeleteInstallmentAsync([FromRoute] int id)
+    [HttpDelete("{id:long}")]
+    public async Task<ActionResult> DeleteInstallmentAsync([FromRoute] long id)
     {
         try
         {
@@ -126,7 +140,7 @@ public class InstallmentController : ControllerBase
     {
         return new InstallmentDto(
             Id: installment.Id,
-            PaymentId: installment.PaymentPlanId,
+            PaymentPlanId: installment.PaymentPlanId,
             Method: installment.Method,
             IsPaid: installment.IsPaid,
             Amount: installment.Amount,

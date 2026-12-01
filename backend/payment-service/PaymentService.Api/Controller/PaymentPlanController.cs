@@ -25,9 +25,11 @@ public class PaymentPlanController : ControllerBase
             PaymentPlan paymentPlan = new()
             {
                 ProjectId = request.ProjectId,
-                BudgetWithoutTax = request.BudgetWithoutTax,
-                TaxRate = request.TaxRate ?? 0.21m
+                BudgetWithoutTax = request.BudgetWithoutTax
             };
+
+            if (request.TaxRate is not null)
+                paymentPlan.TaxRate = request.TaxRate.Value;
 
             PaymentPlan created = await paymentPlanRepository.AddPaymentPlanAsync(paymentPlan);
             return Created($"/payment-plans/{created.Id}", ToDto(created));
@@ -86,7 +88,8 @@ public class PaymentPlanController : ControllerBase
             PaymentPlan existing = await paymentPlanRepository.GetPaymentPlanAsync(id);
 
             existing.BudgetWithoutTax = request.BudgetWithoutTax;
-            existing.TaxRate = request.TaxRate;
+            if (request.TaxRate is not null)
+                existing.TaxRate = request.TaxRate.Value;
 
             await paymentPlanRepository.UpdatePaymentPlanAsync(existing);
             return NoContent();

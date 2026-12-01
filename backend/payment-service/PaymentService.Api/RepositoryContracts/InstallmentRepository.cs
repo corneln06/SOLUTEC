@@ -31,20 +31,20 @@ public class InstallmentRepository : IInstallmentRepository
         await context.SaveChangesAsync();
     }
 
-    public async Task DeleteInstallmentAsync(int installmentId)
+    public async Task DeleteInstallmentAsync(long installmentId)
     {
         Installment existing = await GetInstallmentAsync(installmentId);
         context.Installments.Remove(existing);
         await context.SaveChangesAsync();
     }
 
-    public async Task<Installment> GetInstallmentAsync(int installmentId)
+    public async Task<Installment> GetInstallmentAsync(long installmentId)
     {
         return await context.Installments.FindAsync(installmentId)
                ?? throw new InvalidOperationException($"Installment with id {installmentId} not found.");
     }
 
-    public IQueryable<Installment> GetAllInstallmentsAsync()
+    public IQueryable<Installment> GetAllInstallments()
     {
         return context.Installments.AsQueryable();
     }
