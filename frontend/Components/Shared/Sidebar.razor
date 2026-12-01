@@ -58,7 +58,7 @@
     private static string RoleLabel(System.Security.Claims.ClaimsPrincipal user) =>
         user.IsInRole("ADMIN") ? "Administrator"
         : user.IsInRole("WORKSHOP") ? "Workshop"
-        : user.IsInRole("SITE_CREW") ? "Site Crew"
+        : user.IsInRole("SURVEYOR") ? "Surveyor"
         : "User";
 
     private static string Initials(string? name)
