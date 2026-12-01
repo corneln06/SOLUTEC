@@ -1,7 +1,7 @@
-package dk.via.solutec.Service;
+package dk.via.solutec.Service.Employee;
 
-import dk.via.solutec.Dto.EmployeeRequest;
-import dk.via.solutec.Dto.LoginRequest;
+import dk.via.solutec.DTOs.EmployeeRequest;
+import dk.via.solutec.DTOs.LoginRequest;
 import dk.via.solutec.Model.Employee.Employee;
 
 import java.util.List;

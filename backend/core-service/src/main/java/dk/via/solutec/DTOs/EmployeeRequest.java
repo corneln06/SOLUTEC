@@ -1,4 +1,4 @@
-package dk.via.solutec.Dto;
+package dk.via.solutec.DTOs;
 
 import dk.via.solutec.Model.Role;
 
