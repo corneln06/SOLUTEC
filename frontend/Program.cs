@@ -12,6 +12,9 @@ builder.Services.AddRazorComponents()
 var gatewayUrl = builder.Configuration["Gateway:BaseUrl"]!;
 builder.Services.AddHttpClient<IAuthService, HttpAuthService>(c =>
     c.BaseAddress = new Uri(gatewayUrl));
+    // Employees (Users page), same base address as the auth service
+    builder.Services.AddHttpClient<IEmployeeService, HttpEmployeeService>(c =>
+        c.BaseAddress = new Uri(gatewayUrl));
 builder.Services.AddScoped<SimpleAuthProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SimpleAuthProvider>());
 builder.Services.AddAuthorizationCore();
