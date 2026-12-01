@@ -1,4 +1,4 @@
 package dk.via.solutec.DTOs.Location;
 
-public record CreateLocationDto (String Location) {
+public record CreateLocationDto (String location) {
 }
