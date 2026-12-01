@@ -45,9 +45,11 @@ h1:focus { outline: none; }
 
 /* auth card */
 .auth-page {
-    display: flex;
-    justify-content: center;
-    padding-top: 48px;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 1.5rem;
+    background: #eef4fd;
 }
 .auth-card {
     width: 100%;

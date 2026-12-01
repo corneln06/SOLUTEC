@@ -1,7 +1,9 @@
+using Grpc.Core;
 using Microsoft.AspNetCore.Mvc;
 using PaymentService.Api.DTOs.PaymentPlan;
 using PaymentService.Api.Model;
 using PaymentService.Api.RepositoryContracts;
+using PaymentService.Api.Service.Grpc;
 
 namespace PaymentService.Api.Controller;
 
@@ -10,16 +12,28 @@ namespace PaymentService.Api.Controller;
 public class PaymentPlanController : ControllerBase
 {
     private readonly IPaymentPlanRepository paymentPlanRepository;
+    private readonly ICoreProjectClient coreProjectClient;
+    
 
-    public PaymentPlanController(IPaymentPlanRepository paymentPlanRepository)
+    public PaymentPlanController(IPaymentPlanRepository paymentPlanRepository,  ICoreProjectClient coreProjectClient)
     {
         this.paymentPlanRepository = paymentPlanRepository;
+        this.coreProjectClient = coreProjectClient;
     }
 
     [HttpPost]
     public async Task<ActionResult<PaymentPlanDto>> CreatePaymentPlanAsync(
         [FromBody] CreatePaymentPlanDto request)
     {
+        try
+        {
+            if (await coreProjectClient.GetProjectAsync(request.ProjectId) is null)
+                return BadRequest($"Project {request.ProjectId} does not exist.");
+        }
+        catch (RpcException)
+        {
+            return StatusCode(503, "Core service is unavailable.");
+        }
         try
         {
             PaymentPlan paymentPlan = new()

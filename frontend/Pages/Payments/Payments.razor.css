@@ -1,0 +1,255 @@
+.payments-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 2rem;
+  color: #1f2937;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.summary-label {
+  display: block;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.summary-value {
+  font-size: 1.9rem;
+  font-weight: 700;
+}
+
+.summary-value.overdue {
+  color: #c62828;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 32rem;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.1rem 1.5rem;
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.panel-header:has(.count-badge) {
+  justify-content: flex-start;
+}
+
+.count-badge {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: #eef1f5;
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+.table th {
+  padding: 0.75rem 1rem;
+  background: #f8fafc;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b7280;
+}
+
+.table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #eef1f5;
+  vertical-align: middle;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 1.5rem;
+}
+
+.installments-table th:last-child,
+.installments-table td:last-child {
+  width: 1%;
+  padding-left: 0;
+  padding-right: 1.5rem;
+}
+
+.projects-table tbody tr {
+  cursor: pointer;
+}
+
+.projects-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.projects-table tbody tr.selected {
+  background: #e8f0f8;
+}
+
+.project-name {
+  font-weight: 600;
+}
+
+.client-name {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.progress-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.progress {
+  width: 4.5rem;
+  height: 6px;
+  border-radius: 999px;
+  background: #eef1f5;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: #2b5b8c;
+}
+
+.progress-bar.complete {
+  background: #43a047;
+}
+
+.progress-text {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.badge.paid {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.badge.unpaid {
+  background: #fff4e5;
+  color: #d97706;
+}
+
+.badge.overdue {
+  background: #fdecea;
+  color: #c62828;
+}
+
+.btn-outline {
+  padding: 0.5rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background: #f8fafc;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  padding: 0.2rem;
+  border: none;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  color: #2b5b8c;
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.panel-footer {
+  display: flex;
+  gap: 3rem;
+  padding: 1.1rem 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+
+.footer-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.empty {
+  padding: 2rem;
+  color: #6b7280;
+}

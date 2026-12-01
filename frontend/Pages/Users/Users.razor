@@ -1,6 +1,7 @@
 @page "/users"
-@layout AdminLayout
 @attribute [Authorize(Roles = "ADMIN")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Solutec.Frontend.Models
 @using Solutec.Frontend.Services
 @inject IEmployeeService EmployeeService

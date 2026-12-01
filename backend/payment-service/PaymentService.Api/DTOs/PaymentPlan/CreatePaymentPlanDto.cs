@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PaymentService.Api.DTOs.PaymentPlan;
 
 public record CreatePaymentPlanDto(
-    long ProjectId,
-    [property: Range(0, double.MaxValue)] decimal BudgetWithoutTax,
-    [property: Range(0, 1)] decimal? TaxRate
+    [Range(1, long.MaxValue)]long ProjectId,
+    [Range(0, double.MaxValue)] decimal BudgetWithoutTax,
+    [Range(0, 1)] decimal? TaxRate
 );
