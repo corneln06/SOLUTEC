@@ -2,7 +2,7 @@ package dk.via.solutec.Controller;
 
 import dk.via.solutec.Dto.EmployeeRequest;
 import dk.via.solutec.Model.Employee.Employee;
-import dk.via.solutec.Service.EmployeeService;
+import dk.via.solutec.Service.Employee.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

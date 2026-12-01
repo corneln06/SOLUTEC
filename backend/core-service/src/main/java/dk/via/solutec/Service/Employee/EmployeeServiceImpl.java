@@ -1,4 +1,4 @@
-package dk.via.solutec.Service;
+package dk.via.solutec.Service.Employee;
 
 import dk.via.solutec.Dto.EmployeeRequest;
 import dk.via.solutec.Dto.LoginRequest;
