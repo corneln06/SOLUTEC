@@ -1,0 +1,62 @@
+@if (IsOpen)
+{
+    <div class="modal-overlay">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="@titleId" style="max-width: @Width">
+            <EditForm Model="Model ?? noModel" OnValidSubmit="OnSubmit" class="modal-form">
+                <DataAnnotationsValidator />
+
+                <div class="modal-header">
+                    <div>
+                        <h2 id="@titleId">@Title</h2>
+                        @if (!string.IsNullOrEmpty(Subtitle))
+                        {
+                            <p class="modal-subtitle">@Subtitle</p>
+                        }
+                    </div>
+                    <button type="button" class="modal-close" title="Close" @onclick="OnClose">
+                        <span class="modal-icon-close"></span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    @ChildContent
+                </div>
+
+                <div class="modal-footer">
+                    @FooterStart
+                    <span class="modal-spacer"></span>
+                    <button type="button" class="modal-btn modal-btn-secondary" disabled="@Busy" @onclick="OnClose">
+                        @CancelText
+                    </button>
+<button type="submit" class="modal-btn @PrimaryClass" disabled="@Busy">
+    @(Busy ? BusyText : MainButtonText)
+</button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? FooterStart { get; set; }
+    [Parameter] public object? Model { get; set; }
+    [Parameter] public EventCallback OnSubmit { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+[Parameter] public string? PrimaryText { get; set; }
+[Parameter] public bool IsEdit { get; set; }
+    [Parameter] public string CancelText { get; set; } = "Cancel";
+    [Parameter] public string BusyText { get; set; } = "Saving...";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Danger { get; set; }
+    [Parameter] public string Width { get; set; } = "480px";
+
+    private readonly object noModel = new();
+    private readonly string titleId = $"modal-title-{Guid.NewGuid():N}";
+
+    private string PrimaryClass => Danger ? "modal-btn-danger" : "modal-btn-primary";
+    private string MainButtonText => PrimaryText ?? (IsEdit ? "Save changes" : "Create");
+}

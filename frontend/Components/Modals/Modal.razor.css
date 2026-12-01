@@ -1,0 +1,159 @@
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(17, 24, 39, 0.45);
+}
+.modal-box {
+  width: 100%;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(17, 24, 39, 0.25);
+}
+
+.modal-box ::deep .modal-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 6px;
+}
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #111827;
+}
+.modal-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: #6b7280;
+}
+.modal-close {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #4b5563;
+  cursor: pointer;
+}
+.modal-close:hover { background: #eef0f3; color: #111827; }
+.modal-icon-close {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18'/><path d='m6 6 12 12'/></svg>") no-repeat center / contain;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18'/><path d='m6 6 12 12'/></svg>") no-repeat center / contain;
+}
+
+.modal-body {
+  padding: 14px 24px 20px;
+  overflow-y: auto;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid #e5e7eb;
+  background: #f5f6f8;
+}
+.modal-spacer { flex: 1; }
+
+.modal-btn,
+.modal-footer ::deep .modal-btn {
+  padding: 9px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.modal-btn:disabled,
+.modal-footer ::deep .modal-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.modal-btn-primary { border: none; background: #2b5b8c; color: #ffffff; }
+.modal-btn-primary:hover { background: #224a73; }
+.modal-btn-secondary { border: 1px solid #d1d5db; background: #ffffff; color: #111827; }
+.modal-btn-secondary:hover { background: #f3f4f6; }
+.modal-btn-danger { border: none; background: #d32f2f; color: #ffffff; }
+.modal-btn-danger:hover { background: #b71c1c; }
+.modal-footer ::deep .modal-btn-danger-outline { border: 1px solid #f0b4b4; background: #ffffff; color: #d32f2f; }
+.modal-footer ::deep .modal-btn-danger-outline:hover { background: #fdecec; }
+
+.modal-body ::deep .form-field { margin-bottom: 14px; }
+.modal-body ::deep .form-field:last-child { margin-bottom: 0; }
+.modal-body ::deep .form-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #111827;
+}
+.modal-body ::deep .form-field input,
+.modal-body ::deep .form-field select,
+.modal-body ::deep .form-field textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.95rem;
+  color: #111827;
+}
+.modal-body ::deep .form-field input:focus,
+.modal-body ::deep .form-field select:focus,
+.modal-body ::deep .form-field textarea:focus {
+  outline: none;
+  border-color: #2b5b8c;
+  box-shadow: 0 0 0 3px rgba(43, 91, 140, 0.15);
+}
+.modal-body ::deep .form-field select:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+.modal-body ::deep .form-field .invalid { border-color: #d32f2f; }
+.modal-body ::deep .validation-message {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: #d32f2f;
+}
+.modal-body ::deep .field-hint {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.modal-body ::deep .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.modal-body ::deep .form-row .form-field { margin-bottom: 14px; }
+
+.modal-body ::deep .modal-alert {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fdecec;
+  font-size: 0.88rem;
+  color: #b42318;
+}
+.modal-body ::deep p { line-height: 1.5; }
