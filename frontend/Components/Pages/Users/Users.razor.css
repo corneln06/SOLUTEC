@@ -1,0 +1,272 @@
+/* page body (same spacing as the dashboard) */
+.page { padding: 20px 28px 28px; }
+
+/* toolbar: role tabs on the left, New User on the right */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #eceef2;
+}
+.tab {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #4b5563;
+  cursor: pointer;
+}
+.tab:hover { color: #111827; }
+.tab-active {
+  background: #ffffff;
+  color: #111827;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+}
+.tab-count {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+.new-user {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #2b5b8c;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.new-user:hover { background: #224a73; }
+
+/* messages */
+.alert {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+.alert-error { background: #fdecec; color: #b42318; }
+.alert-success { background: #e9f6ec; color: #1e7b34; }
+
+/* table */
+.table-card {
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.users-table th {
+  padding: 12px 18px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.users-table td {
+  padding: 11px 18px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 0.9rem;
+  color: #111827;
+}
+.users-table tbody tr { cursor: pointer; }
+.users-table tbody tr:hover { background: #f7f9fc; }
+.users-table tbody tr:last-child td { border-bottom: none; }
+
+.name-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #e8eef5;
+  color: #2b5b8c;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.name { font-weight: 600; }
+.you { font-size: 0.75rem; color: #6b7280; }
+.stages { color: #4b5563; }
+
+.role-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.role-admin { background: #eef0f3; color: #4b5563; }
+.role-surveyor { background: #e8f0f8; color: #2b5b8c; }
+.role-workshop { background: #fdf0e3; color: #c2671f; }
+
+.edit-cell { width: 56px; text-align: right; }
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  padding: 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #4b5563;
+  cursor: pointer;
+}
+.icon-btn:hover { background: #eef0f3; color: #111827; }
+
+.empty {
+  margin: 0;
+  padding: 28px;
+  text-align: center;
+  color: #6b7280;
+}
+.hint {
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+/* dialog for New user / Edit user / Delete */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(17, 24, 39, 0.45);
+}
+.dialog {
+  width: 100%;
+  max-width: 440px;
+  padding: 22px 24px 24px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(17, 24, 39, 0.25);
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.dialog-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #111827;
+}
+.confirm-text {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.form-field { margin-bottom: 14px; }
+.form-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #111827;
+}
+/* InputText / InputSelect are child components, so they need ::deep */
+.form-field ::deep input,
+.form-field ::deep select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.92rem;
+  color: #111827;
+}
+.form-field ::deep input:focus,
+.form-field ::deep select:focus {
+  outline: none;
+  border-color: #2b5b8c;
+  box-shadow: 0 0 0 3px rgba(43, 91, 140, 0.15);
+}
+.form-field ::deep select:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+.form-field ::deep .validation-message,
+.validation-message {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #b42318;
+}
+.field-hint {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+.spacer { flex: 1; }
+.btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-primary { border: none; background: #2b5b8c; color: #ffffff; }
+.btn-primary:hover { background: #224a73; }
+.btn-secondary { border: 1px solid #d1d5db; background: #ffffff; color: #111827; }
+.btn-secondary:hover { background: #f3f4f6; }
+.btn-danger { border: none; background: #d32f2f; color: #ffffff; }
+.btn-danger:hover { background: #b71c1c; }
+.btn-danger-outline { border: 1px solid #f0b4b4; background: #ffffff; color: #d32f2f; }
+.btn-danger-outline:hover { background: #fdecec; }
+
+/* icons (SVG masks, coloured by the text colour), same technique as AdminLayout */
+.icon {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) no-repeat center / contain;
+  mask: var(--icon) no-repeat center / contain;
+}
+.icon-edit {
+  --icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 20h9'/><path d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'/></svg>");
+}
+.icon-close {
+  --icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18'/><path d='m6 6 12 12'/></svg>");
+}
