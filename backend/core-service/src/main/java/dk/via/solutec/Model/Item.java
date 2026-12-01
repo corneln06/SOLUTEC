@@ -1,12 +1,17 @@
 package dk.via.solutec.Model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -22,6 +27,9 @@ public class Item {
 
     private String name;
 
+    @JsonFormat(pattern = "dd-MM-yyyy")
+    private Date dateAdded;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinTable(
             name = "item_steps_workflow",
@@ -30,4 +38,15 @@ public class Item {
     )
     @OrderColumn(name = "step_order") // with this line steps will be retrieved on the same time that they were saved
     private List<Step> itemWorkflow = new ArrayList<>();
+
+    public Item(String name, Date dateAdded, List<Step> itemWorkflow) {
+        this.name = name;
+        this.dateAdded = dateAdded;
+        this.itemWorkflow = itemWorkflow;
+    }
+
+    public void setItemWorkflow(List<Step> steps) {
+        this.itemWorkflow.clear();
+        this.itemWorkflow.addAll(steps);
+    }
 }

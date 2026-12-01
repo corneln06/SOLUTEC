@@ -1,6 +1,7 @@
 package dk.via.solutec.Model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import dk.via.solutec.Model.Project.StageStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -22,8 +23,11 @@ public class Step {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private String title;
     private String description;
     private Boolean isCompleted;
+    private StageStatus stage;
+    private Role roleAssigned;
 
     @JsonFormat(pattern = "dd-MM-yyyy")
     private Date startDate;
@@ -37,4 +41,22 @@ public class Step {
     @ManyToOne
     @JoinColumn(name = "provider_name")
     private Provider provider;
+
+    public Step(String title,
+                String description,
+                Boolean isCompleted,
+                StageStatus stage,
+                Role roleAssigned,
+                Date startDate,
+                List<Date> arrivingAndEndDates,
+                Provider provider) {
+        this.title = title;
+        this.description = description;
+        this.isCompleted = isCompleted;
+        this.stage = stage;
+        this.roleAssigned = roleAssigned;
+        this.startDate = startDate;
+        this.arrivingAndEndDates = arrivingAndEndDates;
+        this.provider = provider;
+    }
 }
