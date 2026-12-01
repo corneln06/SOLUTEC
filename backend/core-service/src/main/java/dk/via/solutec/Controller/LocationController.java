@@ -5,7 +5,6 @@ import dk.via.solutec.DTOs.Location.LocationDto;
 import dk.via.solutec.Model.Location;
 import dk.via.solutec.Service.Location.LocationService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
