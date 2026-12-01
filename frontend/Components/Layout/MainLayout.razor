@@ -1,39 +1,23 @@
 @inherits LayoutComponentBase
-@inject SimpleAuthProvider AuthProvider
-@inject NavigationManager Nav
 
-<header class="topbar">
-    <a href="" class="brand">SOLUTEC</a>
-<nav>
-    <AuthorizeView Roles="ADMIN">
-        <NavLink href="users">Users</NavLink>
-    </AuthorizeView>
-    <AuthorizeView>
-        <Authorized>
-            <span>@context.User.Identity?.Name</span>
-            <button class="btn btn-small" @onclick="Logout">Log out</button>
-        </Authorized>
-        <NotAuthorized>
-            <NavLink href="login">Log in</NavLink>
-        </NotAuthorized>
-    </AuthorizeView>
-</nav>
-</header>
+<div class="app">
+    <Sidebar />
 
-<main class="content">
-    @Body
-</main>
+    <div class="main">
+        <header class="topbar">
+            <h1><SectionOutlet SectionName="page-title" /></h1>
+            <button class="bell" title="Notifications">
+                <span class="icon icon-bell"></span>
+                <span class="badge">3</span>
+            </button>
+        </header>
+
+        @Body
+    </div>
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
-
-@code {
-    private async Task Logout()
-    {
-        await AuthProvider.LogoutAsync();
-        Nav.NavigateTo("login");
-    }
-}
