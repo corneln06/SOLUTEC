@@ -1,6 +1,7 @@
 package dk.via.solutec.Controller;
 
 import dk.via.solutec.DTOs.Location.CreateLocationDto;
+import dk.via.solutec.DTOs.Location.LocationDto;
 import dk.via.solutec.Model.Location;
 import dk.via.solutec.Service.Location.LocationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,17 +26,19 @@ public class LocationController {
 
     @Operation(summary = "Get all locations")
     @GetMapping
-    public List<Location> getAll() {
-        return locationService.getAllLocations();
+    public List<LocationDto> getAll() {
+        return locationService.getAllLocations().stream()
+                .map(LocationDto::from)
+                .toList();
     }
 
     @Operation(summary = "Create a location")
     @PostMapping
-    public ResponseEntity<Location> create(@RequestBody CreateLocationDto request) {
+    public ResponseEntity<LocationDto> create(@RequestBody CreateLocationDto request) {
         Location created = locationService.addLocation(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.getLocation()).toUri();
-        return ResponseEntity.created(location).body(created);
+        return ResponseEntity.created(location).body(LocationDto.from(created));
     }
 
     @Operation(summary = "Delete a location")
