@@ -1,7 +1,7 @@
 package dk.via.solutec.Service.Employee;
 
-import dk.via.solutec.DTOs.Location.EmployeeRequest;
-import dk.via.solutec.DTOs.Location.LoginRequest;
+import dk.via.solutec.DTOs.EmployeeRequest;
+import dk.via.solutec.DTOs.LoginRequest;
 import dk.via.solutec.Model.Employee.Employee;
 import dk.via.solutec.Model.Employee.EmployeeFactory;
 import dk.via.solutec.Repository.EmployeeRepository;
