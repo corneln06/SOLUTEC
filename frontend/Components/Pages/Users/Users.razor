@@ -60,7 +60,7 @@
                                     <span class="avatar">@Initials(employee.UserName)</span>
                                     <div>
                                         <div class="name">@employee.UserName</div>
-                                        @if (IsSelf(employee.Id))
+                                        @if (employee.Id == currentUserId)
                                         {
                                             <div class="you">You</div>
                                         }
@@ -84,90 +84,11 @@
     <p class="hint">Select a row to edit a user, change their role or delete them. You cannot change your own role or delete your own account.</p>
 </section>
 
-@if (dialogOpen)
-{
-    <div class="overlay">
-        <div class="dialog" role="dialog" aria-modal="true">
-            <div class="dialog-header">
-                <h2>@(editing is null ? "New user" : confirmingDelete ? "Delete user" : "Edit user")</h2>
-                <button class="icon-btn" title="Close" @onclick="CloseDialog"><span class="icon icon-close"></span></button>
-            </div>
-
-            @if (confirmingDelete && editing is not null)
-            {
-                <p class="confirm-text">
-                    Are you sure you want to delete <strong>@editing.UserName</strong>? They will no longer be able to log in.
-                </p>
-                @if (formError is not null)
-                {
-                    <p class="alert alert-error">@formError</p>
-                }
-                <div class="dialog-actions">
-                    <span class="spacer"></span>
-                    <button type="button" class="btn btn-secondary" @onclick="() => confirmingDelete = false">No, go back</button>
-                    <button type="button" class="btn btn-danger" disabled="@busy" @onclick="DeleteAsync">
-                        @(busy ? "Deleting..." : "Yes, delete")
-                    </button>
-                </div>
-            }
-            else
-            {
-                <EditForm Model="form" OnValidSubmit="SaveAsync">
-                    <DataAnnotationsValidator />
-
-                    <div class="form-field">
-                        <label for="userName">Username</label>
-                        <InputText id="userName" @bind-Value="form.UserName" />
-                        <ValidationMessage For="() => form.UserName" />
-                    </div>
-
-                    <div class="form-field">
-                        <label for="password">Password</label>
-                        <InputText id="password" type="password" @bind-Value="form.Password"
-                                   placeholder="@(editing is null ? "At least 8 characters" : "Leave empty to keep the current password")" />
-                        @if (passwordError is not null)
-                        {
-                            <div class="validation-message">@passwordError</div>
-                        }
-                    </div>
-
-                    <div class="form-field">
-                        <label for="role">Role</label>
-                        <InputSelect id="role" @bind-Value="form.Role" disabled="@IsSelf(editing?.Id)">
-                            <option value="">Select a role</option>
-                            @foreach (var (value, name) in RoleNames)
-                            {
-                                <option value="@value">@name</option>
-                            }
-                        </InputSelect>
-                        <ValidationMessage For="() => form.Role" />
-                        @if (IsSelf(editing?.Id))
-                        {
-                            <div class="field-hint">You cannot change your own role.</div>
-                        }
-                    </div>
-
-                    @if (formError is not null)
-                    {
-                        <p class="alert alert-error">@formError</p>
-                    }
-
-                    <div class="dialog-actions">
-                        @if (editing is not null && !IsSelf(editing.Id))
-                        {
-                            <button type="button" class="btn btn-danger-outline" @onclick="() => confirmingDelete = true">Delete user</button>
-                        }
-                        <span class="spacer"></span>
-                        <button type="button" class="btn btn-secondary" @onclick="CloseDialog">Cancel</button>
-                        <button type="submit" class="btn btn-primary" disabled="@busy">
-                            @(busy ? "Saving..." : editing is null ? "Create user" : "Save changes")
-                        </button>
-                    </div>
-                </EditForm>
-            }
-        </div>
-    </div>
-}
+<UserFormModal IsOpen="dialogOpen"
+               Employee="editing"
+               CurrentUserId="currentUserId"
+               OnSuccess="HandleSuccessAsync"
+               OnClose="CloseDialog" />
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
@@ -197,13 +118,7 @@
 
     private bool dialogOpen;
     private EmployeeDto? editing;
-    private EmployeeForm form = new();
-    private bool confirmingDelete;
-    private string? formError;
-    private string? passwordError;
-    private bool busy;
 
-    // admins first, then surveyors, then workshop, each sorted by name
     private IEnumerable<EmployeeDto> Visible => (employees ?? new())
         .Where(e => filter is null || e.Role == filter)
         .OrderBy(e => Array.IndexOf(new[] { "ADMIN", "SURVEYOR", "WORKSHOP" }, e.Role))
@@ -235,22 +150,13 @@
     private void OpenCreate()
     {
         editing = null;
-        form = new EmployeeForm();
-        OpenDialog();
+        notice = null;
+        dialogOpen = true;
     }
 
     private void OpenEdit(EmployeeDto employee)
     {
         editing = employee;
-        form = new EmployeeForm { UserName = employee.UserName, Role = employee.Role };
-        OpenDialog();
-    }
-
-    private void OpenDialog()
-    {
-        confirmingDelete = false;
-        formError = null;
-        passwordError = null;
         notice = null;
         dialogOpen = true;
     }
@@ -259,71 +165,16 @@
     {
         dialogOpen = false;
         editing = null;
-        confirmingDelete = false;
     }
 
-    private async Task SaveAsync()
+    private async Task HandleSuccessAsync(string message)
     {
-        formError = null;
-        passwordError = null;
-
-        bool creating = editing is null;
-        bool passwordGiven = form.Password.Length > 0;
-        if ((creating || passwordGiven) && form.Password.Length < 8)
-        {
-            passwordError = "Password must be at least 8 characters.";
-            return;
-        }
-
-        busy = true;
-        try
-        {
-            var request = new EmployeeRequest(form.UserName.Trim(), passwordGiven ? form.Password : null, form.Role);
-            if (creating)
-                await EmployeeService.AddAsync(request);
-            else
-                await EmployeeService.UpdateAsync(editing!.Id, request);
-
-            notice = creating ? $"User {request.UserName} was created." : $"User {request.UserName} was updated.";
-            CloseDialog();
-            await LoadAsync();
-        }
-        catch (ApiException ex)
-        {
-            formError = ex.Message; // the dialog stays open with everything the admin typed
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private async Task DeleteAsync()
-    {
-        if (editing is null) return;
-        formError = null;
-        busy = true;
-        try
-        {
-            string name = editing.UserName;
-            await EmployeeService.DeleteAsync(editing.Id);
-            notice = $"User {name} was deleted.";
-            CloseDialog();
-            await LoadAsync();
-        }
-        catch (ApiException ex)
-        {
-            formError = ex.Message;
-        }
-        finally
-        {
-            busy = false;
-        }
+        notice = message;
+        CloseDialog();
+        await LoadAsync();
     }
 
     private int Count(string? role) => employees?.Count(e => role is null || e.Role == role) ?? 0;
-
-    private bool IsSelf(long? id) => id is not null && id == currentUserId;
 
     private static string RoleName(string role) => RoleNames.GetValueOrDefault(role, role);
 
