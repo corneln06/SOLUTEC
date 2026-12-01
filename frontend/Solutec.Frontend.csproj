@@ -24,8 +24,4 @@
     <AdditionalFiles Include="_Imports.razor" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Pages\Item Workflow\" />
-  </ItemGroup>
-
 </Project>
