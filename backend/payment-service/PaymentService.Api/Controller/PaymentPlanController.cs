@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using PaymentService.Api.DTOs.PaymentPlan;
 using PaymentService.Api.Model;
 using PaymentService.Api.RepositoryContracts;
@@ -129,6 +130,58 @@ public class PaymentPlanController : ControllerBase
         catch (InvalidOperationException e)
         {
             return NotFound(e.Message);
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, e.Message);
+        }
+    }
+    [HttpGet("overview")]
+    public async Task<ActionResult<IEnumerable<PaymentPlanOverviewDto>>> GetOverviewAsync()
+    {
+        try
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            var plans = await paymentPlanRepository.GetAllPaymentPlans()
+                .Select(p => new
+                {
+                    p.Id,
+                    p.ProjectId,
+                    PaidCount = p.Installments.Count(i => i.IsPaid),
+                    TotalCount = p.Installments.Count,
+                    OverdueCount = p.Installments.Count(i => !i.IsPaid && i.DueDate < today),
+                    Outstanding = p.Installments
+                        .Where(i => !i.IsPaid)
+                        .Sum(i => (decimal?)(i.Amount + i.InterestAmount)) ?? 0
+                })
+                .ToListAsync();
+
+            Dictionary<long, PaymentService.Api.Grpc.ProjectSummary> projectsById = new();
+            try
+            {
+                var projects = await coreProjectClient.GetProjectsAsync(plans.Select(p => p.ProjectId).Distinct());
+                projectsById = projects.ToDictionary(p => p.Id);
+            }
+            catch (RpcException)
+            {
+            }
+
+            var result = plans.Select(p =>
+            {
+                projectsById.TryGetValue(p.ProjectId, out var project);
+                return new PaymentPlanOverviewDto(
+                    p.Id,
+                    p.ProjectId,
+                    project?.Name ?? $"Project {p.ProjectId}",
+                    project?.ClientName ?? "",
+                    p.PaidCount,
+                    p.TotalCount,
+                    p.OverdueCount,
+                    p.Outstanding);
+            }).ToList();
+
+            return Ok(result);
         }
         catch (Exception e)
         {

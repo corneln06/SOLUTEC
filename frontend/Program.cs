@@ -18,6 +18,8 @@ builder.Services.AddHttpClient<IAuthService, HttpAuthService>(c =>
 builder.Services.AddScoped<SimpleAuthProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SimpleAuthProvider>());
 builder.Services.AddAuthorizationCore();
+builder.Services.AddHttpClient<IPaymentService, HttpPaymentService>(client =>
+    client.BaseAddress = new Uri(builder.Configuration["PaymentApi:BaseUrl"] ?? "http://localhost:5068/"));
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
