@@ -1,5 +1,9 @@
 @page "/workflows"
+@using Solutec.Frontend.Models.Step
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Workflows
 @* @attribute [Authorize(Roles = "ADMIN")] *@
+@inject IItemService ItemService
 
 <PageTitle>Workflows</PageTitle>
 
@@ -18,157 +22,159 @@
         <div class="list-card">
             <div class="list-header">
                 <span>Item types</span>
-                <CountBadge Text="@itemTypes.Count.ToString()" />
+                <CountBadge Text="@(items?.Count.ToString() ?? "0")" />
             </div>
-            @foreach (var type in itemTypes)
+            @foreach (var item in items ?? new())
             {
-                <ItemTypeListItem Name="@type.Name"
-                                  StepCount="type.Steps.Count"
-                                  IsSelected="type == selected"
-                                  OnSelect="() => Select(type)" />
+                <ItemTypeListItem Name="@item.Name"
+                                  StepCount="TotalSteps(item)"
+                                  IsSelected="item.Id == selected?.Id"
+                                  OnSelect="() => Select(item)" />
             }
         </div>
 
-        <div class="detail-card">
-            <div class="detail-header">
-                <div>
-                    <h2>@selected.Name</h2>
-                    <div class="detail-meta">
-                        <CountBadge Text="@($"{selected.Steps.Count} steps")" />
-                        <CountBadge Text="@RoleCountText(selected)" />
+        @if (selected is null)
+        {
+            <div class="detail-card">
+                <p>@(items is null ? "Loading..." : pageError ?? "No item types yet.")</p>
+            </div>
+        }
+        else
+        {
+            var groups = GetGroups(selected);
+
+            <div class="detail-card">
+                <div class="detail-header">
+                    <div class="title-row">
+                        <h2>@selected.Name</h2>
+                        <CountBadge Text="@StepCountText(TotalSteps(selected))" />
+                        <CountBadge Text="@StageCountText(groups.Count)" />
+                    </div>
+                    <div class="detail-actions">
+                        @if (isEditing)
+                        {
+                            <button class="btn btn-primary" @onclick="() => isEditing = false">Done</button>
+                        }
+                        else
+                        {
+                            <button class="btn" @onclick="() => isEditing = true">Reorder</button>
+                            <button class="btn" @onclick="() => isEditing = true">Edit</button>
+                            <button class="btn btn-danger" @onclick="() => dialogOpen = true">Delete</button>
+                        }
                     </div>
                 </div>
-                <div class="detail-actions">
-                    @if (isEditing)
+
+                <div class="stages">
+                    @foreach (var group in groups)
                     {
-                        <button class="btn btn-primary" @onclick="() => isEditing = false">Done</button>
-                    }
-                    else
-                    {
-                        <button class="btn" @onclick="() => isEditing = true">Reorder</button>
-                        <button class="btn" @onclick="() => isEditing = true">Edit</button>
-                        <button class="btn btn-danger">Delete</button>
+                        <WorkflowStage Number="group.Number"
+                                       Stage="@group.Stage.ToString()"
+                                       StepCount="group.Steps.Count"
+                                       NextStage="@group.NextStage?.ToString()">
+                            @for (int i = 0; i < group.Steps.Count; i++)
+                            {
+                                var step = group.Steps[i];
+                                <WorkflowStepRow Number="group.Offset + i + 1"
+                                                 Name="@step.Title"
+                                                 Role="@step.RoleAssigned.ToString()"
+                                                 IsFirst="i == 0"
+                                                 IsLast="i == group.Steps.Count - 1"
+                                                 ShowReorder="isEditing"
+                                                 OnMoveUp="() => Move(group.Steps, step, -1)"
+                                                 OnMoveDown="() => Move(group.Steps, step, 1)" />
+                            }
+                        </WorkflowStage>
                     }
                 </div>
-            </div>
 
-            <div class="steps">
-                @for (int i = 0; i < selected.Steps.Count; i++)
-                {
-                    var index = i;
-                    var step = selected.Steps[index];
-                    <WorkflowStepRow Number="index + 1"
-                                     Name="@step.Name"
-                                     Role="@step.Role"
-                                     IsFirst="index == 0"
-                                     IsLast="index == selected.Steps.Count - 1"
-                                     ShowReorder="isEditing"
-                                     OnMoveUp="() => Move(index, -1)"
-                                     OnMoveDown="() => Move(index, 1)" />
-                }
+                <p class="note">
+                    <span class="note-icon">i</span>
+                    Changing a workflow only affects new projects. Items already added to a project keep the steps they were created with.
+                </p>
             </div>
-
-            <p class="note">
-                <span class="note-icon">i</span>
-                Changing a workflow only affects new projects. Items already added to a project keep the steps they were created with.
-            </p>
-        </div>
+        }
     </div>
 </section>
 
 @code {
-    // once the backend is done replace placeholders
-    private class ItemType
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+    
+    private List<ItemDto>? items;
+    private long? currentUserId;
+    private string? pageError;
+    private string? notice;
+
+    private bool dialogOpen;
+    private ItemDto? editing;
+    
+    protected override async Task OnInitializedAsync()
     {
-        public string Name { get; init; } = "";
-        public List<Step> Steps { get; init; } = new();
+        var user = (await AuthState).User;
+        if (long.TryParse(user.FindFirst("Id")?.Value, out var id))
+            currentUserId = id;
+
+        await LoadAsync();
     }
 
-    private record Step(string Name, string Role);
-
-    private readonly List<ItemType> itemTypes = new()
+    private async Task LoadAsync()
     {
-        new()
+        try
         {
-            Name = "Window",
-            Steps = new()
-            {
-                new("Measure on site", "SURVEYOR"),
-                new("Cut profiles", "WORKSHOP"),
-                new("Assemble frame", "WORKSHOP"),
-                new("Install glass", "WORKSHOP"),
-                new("Install on site", "SURVEYOR")
-            }
-        },
-        new()
-        {
-            Name = "Door",
-            Steps = new()
-            {
-                new("Measure on site", "SURVEYOR"),
-                new("Cut profiles", "WORKSHOP"),
-                new("Assemble frame", "WORKSHOP"),
-                new("Install on site", "SURVEYOR")
-            }
-        },
-        new()
-        {
-            Name = "Sliding door",
-            Steps = new()
-            {
-                new("Measure on site", "SURVEYOR"),
-                new("Cut profiles", "WORKSHOP"),
-                new("Assemble frame", "WORKSHOP"),
-                new("Fit rails", "WORKSHOP"),
-                new("Install on site", "SURVEYOR")
-            }
-        },
-        new()
-        {
-            Name = "Glass facade",
-            Steps = new()
-            {
-                new("Measure on site", "SURVEYOR"),
-                new("Prepare drawings", "SURVEYOR"),
-                new("Cut profiles", "WORKSHOP"),
-                new("Install on site", "SURVEYOR")
-            }
-        },
-        new()
-        {
-            Name = "Railing",
-            Steps = new()
-            {
-                new("Measure on site", "SURVEYOR"),
-                new("Weld and assemble", "WORKSHOP"),
-                new("Install on site", "SURVEYOR")
-            }
+            items = await ItemService.GetAllAsync();
+            pageError = null;
         }
-    };
+        catch (ApiException ex)
+        {
+            pageError = ex.Message;
+            items = new();
+        }
+        selected = items.FirstOrDefault(i => i.Id == selected?.Id) ?? items.FirstOrDefault();
+    }
 
-    private ItemType selected = null!;
+    // A stage of the selected item, with the data the view needs to render it
+    private record StageGroup(int Number, StageStatus Stage, List<StepDto> Steps, int Offset, StageStatus? NextStage);
+    
+    private ItemDto? selected;
+    
     private bool isEditing;
 
-    protected override void OnInitialized() => selected = itemTypes[0];
-
-    private void Select(ItemType type)
+    private void Select(ItemDto item)
     {
-        selected = type;
+        selected = item;
         isEditing = false;
     }
 
-    private void Move(int index, int direction)
+    private static int TotalSteps(ItemDto item) => item.ItemWorkflow?.Count ?? 0;
+
+    private static List<StageGroup> GetGroups(ItemDto item)
     {
-        var target = index + direction;
-        if (target < 0 || target >= selected.Steps.Count)
+        var nonEmpty = Enum.GetValues<StageStatus>()
+            .Select(stage => (Stage: stage, Steps: (item.ItemWorkflow ?? new()).Where(s => s.Stage == stage).ToList()))
+            .Where(g => g.Steps.Count > 0)
+            .ToList();
+
+        var groups = new List<StageGroup>();
+        var offset = 0;
+        for (int i = 0; i < nonEmpty.Count; i++)
+        {
+            StageStatus? next = i < nonEmpty.Count - 1 ? nonEmpty[i + 1].Stage : null;
+            groups.Add(new StageGroup(i + 1, nonEmpty[i].Stage, nonEmpty[i].Steps, offset, next));
+            offset += nonEmpty[i].Steps.Count;
+        }
+        return groups;
+    }
+
+    private static void Move(List<StepDto> stageSteps, StepDto step, int direction)
+    {
+        var from = stageSteps.IndexOf(step);
+        var to = from + direction;
+        if (from < 0 || to < 0 || to >= stageSteps.Count)
             return;
 
-        (selected.Steps[index], selected.Steps[target]) = (selected.Steps[target], selected.Steps[index]);
+        (stageSteps[from], stageSteps[to]) = (stageSteps[to], stageSteps[from]);
     }
 
-    private static string RoleCountText(ItemType type)
-    {
-        var count = type.Steps.Select(s => s.Role).Distinct().Count();
-        return count == 1 ? "1 role" : $"{count} roles";
-    }
+    private static string StepCountText(int count) => count == 1 ? "1 step" : $"{count} steps";
+
+    private static string StageCountText(int count) => count == 1 ? "1 stage" : $"{count} stages";
 }

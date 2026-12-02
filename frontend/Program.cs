@@ -2,6 +2,10 @@ using Solutec.Frontend.Components;
 using Solutec.Frontend.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Solutec.Frontend.Auth;
+using Solutec.Frontend.Services.Auth;
+using Solutec.Frontend.Services.Employee;
+using Solutec.Frontend.Services.Item;
+using Solutec.Frontend.Services.Workflows;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +18,8 @@ builder.Services.AddHttpClient<IAuthService, HttpAuthService>(c =>
     c.BaseAddress = new Uri(gatewayUrl));
     // Employees (Users page), same base address as the auth service
     builder.Services.AddHttpClient<IEmployeeService, HttpEmployeeService>(c =>
+        c.BaseAddress = new Uri(gatewayUrl));
+    builder.Services.AddHttpClient<IItemService, HttpItemService>(c =>
         c.BaseAddress = new Uri(gatewayUrl));
 builder.Services.AddScoped<SimpleAuthProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SimpleAuthProvider>());

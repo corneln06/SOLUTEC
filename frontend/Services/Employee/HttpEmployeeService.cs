@@ -1,8 +1,8 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Solutec.Frontend.Models;
+using Solutec.Frontend.Models.Employee;
 
-namespace Solutec.Frontend.Services;
+namespace Solutec.Frontend.Services.Employee;
 
 public class HttpEmployeeService : IEmployeeService
 {
