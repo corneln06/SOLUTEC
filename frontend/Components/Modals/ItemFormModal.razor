@@ -1,6 +1,10 @@
 @using System.ComponentModel.DataAnnotations
 @using Solutec.Frontend.Models.Step
 @using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Item
+@using Solutec.Frontend.Services.Step
+@inject IItemService ItemService
+@inject IStepService StepService
 
 <Modal IsOpen="IsOpen && !confirmingDelete"
        Title="@(IsEditing ? "Edit item type" : "New item type")"
@@ -253,10 +257,45 @@
         if (steps.Any(s => StepError(s) is not null))
             return;
 
-        // TODO: connect with the backend
-        // form.Name.Trim()  -> item name
-        // steps             -> steps in order (Id is null for new steps, IsChanged for edited ones)
-        await Task.CompletedTask;
+        busy = true;
+        try
+        {
+            // Unchanged steps keep their id; new or changed steps are created as new steps
+            var stepIds = new List<long>();
+            foreach (var step in steps)
+            {
+                if (step.Id is long id && !step.IsChanged)
+                {
+                    stepIds.Add(id);
+                    continue;
+                }
+
+                var title = step.Title.Trim();
+                var created = await StepService.AddAsync(new CreateStepDto(title, title, step.Role, step.Stage));
+                stepIds.Add(created.Id);
+            }
+
+            var name = form.Name.Trim();
+            var date = IsEditing ? Item!.DateAdded : DateTime.Now.ToString("dd-MM-yyyy");
+            var request = new CreateItemDto(name, date, stepIds);
+
+            if (IsEditing)
+                await ItemService.UpdateAsync(Item!.Id, request);
+            else
+                await ItemService.AddAsync(request);
+
+            await OnSuccess.InvokeAsync(IsEditing
+                ? $"Item type {name} was updated."
+                : $"Item type {name} was created.");
+        }
+        catch (ApiException ex)
+        {
+            formError = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private void StartDelete()
@@ -280,8 +319,27 @@
     {
         if (Item is null) return;
         formError = null;
-        // TODO: connect with the backend (delete Item.Id)
-        await Task.CompletedTask;
+        
+        busy = true;
+        try
+        {
+            var steps = Item.ItemWorkflow?.ToList() ?? new();
+
+            // Delete the item first (this also clears item_steps_workflow), then its steps
+            await ItemService.DeleteAsync(Item.Id);
+            foreach (var step in steps)
+                await StepService.DeleteAsync(step.Id);
+
+            await OnSuccess.InvokeAsync($"Item type {Item.Name} was deleted.");
+        }
+        catch (ApiException ex)
+        {
+            formError = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private static string StepCountText(int count) => count switch

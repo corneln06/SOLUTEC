@@ -1,7 +1,6 @@
-using Solutec.Frontend.Models;
 using Solutec.Frontend.Models.Workflow;
 
-namespace Solutec.Frontend.Services.Workflows;
+namespace Solutec.Frontend.Services.Item;
 
 public interface IItemService
 {

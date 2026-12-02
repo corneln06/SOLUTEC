@@ -1,9 +1,11 @@
 @page "/workflows"
 @using Solutec.Frontend.Models.Step
 @using Solutec.Frontend.Models.Workflow
-@using Solutec.Frontend.Services.Workflows
+@using Solutec.Frontend.Services.Item
+@using Solutec.Frontend.Services.Step
 @* @attribute [Authorize(Roles = "ADMIN")] *@
 @inject IItemService ItemService
+@inject IStepService StepService
 
 <PageTitle>Workflows</PageTitle>
 
@@ -53,8 +55,10 @@
                     <div class="detail-actions">
                         @if (isEditing)
                         {
-                            <button class="btn" @onclick="RestoreOrder">Restore</button>
-                            <button class="btn btn-primary" @onclick="FinishReorder">Done</button>
+                            <button class="btn" disabled="@savingOrder" @onclick="RestoreOrder">Restore</button>
+                            <button class="btn btn-primary" disabled="@savingOrder" @onclick="FinishReorder">
+                                @(savingOrder ? "Saving..." : "Done")
+                            </button>
                         }
                         else
                         {
@@ -101,20 +105,33 @@
                Item="editing"
                StartWithDelete="deleting"
                OnSuccess="HandleSuccessAsync"
-               OnClose="CloseDialog" />
+               OnClose="CloseItemModal" />
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
-    
-    private List<ItemDto>? items;
     private long? currentUserId;
-    private string? pageError;
-    private string? notice;
-
+    
+    // variables for reordering
+    private bool isEditing;
+    private List<StepDto>? orderBeforeReorder;
+    
+    // selected item
+    private ItemDto? selected;
+    private record StageGroup(int Number, StageStatus Stage, List<StepDto> Steps, int Offset, StageStatus? NextStage);
+    
+    // variables management for the modal
     private bool dialogOpen;
     private ItemDto? editing;
     private bool deleting;
     
+    // variables management in the modal
+    private List<ItemDto>? items;
+    private string? pageError;
+    private string? notice;
+    
+    private bool savingOrder;
+    
+    // Functions to load data when opening app
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthState).User;
@@ -138,14 +155,62 @@
         }
         selected = items.FirstOrDefault(i => i.Id == selected?.Id) ?? items.FirstOrDefault();
     }
-
-    // A stage of the selected item, with the data the view needs to render it
-    private record StageGroup(int Number, StageStatus Stage, List<StepDto> Steps, int Offset, StageStatus? NextStage);
     
-    private ItemDto? selected;
+    // Navigate between items
     
-    private bool isEditing;
+    private void Select(ItemDto item)
+    {
+        if (isEditing)
+            RestoreOrder();
 
+        orderBeforeReorder = null;
+        selected = item;
+        isEditing = false;
+    }
+    
+    // Functions to manage modals
+
+    private void OpenNewItemModal()
+    {
+        dialogOpen = true;
+        deleting = false;
+        editing = null;
+    }
+    
+    private void OpenEditItemModal()
+    {
+        dialogOpen = true;
+        deleting = false;
+        editing = selected;
+    }
+    
+    private void OpenDeleteModal()
+    {
+        dialogOpen = true;
+        deleting = true;
+        editing = selected;
+    }
+    
+    private void CloseItemModal()
+    {
+        dialogOpen = false;
+        deleting = false;
+        editing = null;
+    }
+    
+    private async Task HandleSuccessAsync(string message)
+    {
+        notice = message;
+        CloseItemModal();
+        await LoadAsync();
+    }
+    
+    // Helper functions
+    
+    private static string StepCountText(int count) => count == 1 ? "1 step" : $"{count} steps";
+
+    private static string StageCountText(int count) => count == 1 ? "1 stage" : $"{count} stages";
+    
     private static int TotalSteps(ItemDto item) => item.ItemWorkflow?.Count ?? 0;
 
     private static List<StageGroup> GetGroups(ItemDto item)
@@ -165,21 +230,22 @@
         }
         return groups;
     }
-
-    private static string StepCountText(int count) => count == 1 ? "1 step" : $"{count} steps";
-
-    private static string StageCountText(int count) => count == 1 ? "1 stage" : $"{count} stages";
     
-    private List<StepDto>? orderBeforeReorder;
-
-    private void Select(ItemDto item)
+    // Reordering functions
+    
+    private void Move(StepDto step, int direction)
     {
-        if (isEditing)
-            RestoreOrder();
+        if (selected?.ItemWorkflow is null) return;
+        var all = selected.ItemWorkflow;
 
-        orderBeforeReorder = null;
-        selected = item;
-        isEditing = false;
+        var sameStage = all.Where(s => s.Stage == step.Stage).ToList();
+        var target = sameStage.IndexOf(step) + direction;
+        if (target < 0 || target >= sameStage.Count)
+            return;
+
+        var a = all.IndexOf(step);
+        var b = all.IndexOf(sameStage[target]);
+        (all[a], all[b]) = (all[b], all[a]);
     }
 
     private void StartReorder()
@@ -197,55 +263,34 @@
         isEditing = false;
     }
 
-    private void FinishReorder()
-    {
-        // TODO: save the new order in the backend (selected.ItemWorkflow)
-        orderBeforeReorder = null;
-        isEditing = false;
-    }
-
-    private void Move(StepDto step, int direction)
+    private async Task FinishReorder()
     {
         if (selected?.ItemWorkflow is null) return;
-        var all = selected.ItemWorkflow;
 
-        var sameStage = all.Where(s => s.Stage == step.Stage).ToList();
-        var target = sameStage.IndexOf(step) + direction;
-        if (target < 0 || target >= sameStage.Count)
-            return;
+        savingOrder = true;
+        try
+        {
+            var request = new CreateItemDto(
+                selected.Name,
+                selected.DateAdded,
+                selected.ItemWorkflow.Select(s => s.Id).ToList());
 
-        var a = all.IndexOf(step);
-        var b = all.IndexOf(sameStage[target]);
-        (all[a], all[b]) = (all[b], all[a]);
-    }
+            await ItemService.UpdateAsync(selected.Id, request);
 
-    private void OpenDeleteModal()
-    {
-        dialogOpen = true;
-        deleting = true;
-        editing = selected;
-    }
-
-    private void OpenNewItemModal()
-    {
-        dialogOpen = true;
-        deleting = false;
-        editing = null;
+            orderBeforeReorder = null;
+            isEditing = false;
+            pageError = null;
+            notice = $"The order of {selected.Name} was saved.";
+        }
+        catch (ApiException ex)
+        {
+            // Keep the reorder mode open so the user can try again or restore
+            pageError = ex.Message;
+        }
+        finally
+        {
+            savingOrder = false;
+        }
     }
     
-    
-    private void OpenEditItemModal()
-    {
-        dialogOpen = true;
-        deleting = false;
-        editing = selected;
-    }
-    
-    private void CloseDialog()
-    {
-        dialogOpen = false;
-        deleting = false;
-    }
-    
-    [Parameter] public EventCallback<string> HandleSuccessAsync { get; set; }
 }

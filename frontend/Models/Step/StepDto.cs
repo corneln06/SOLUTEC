@@ -18,10 +18,6 @@ public record StepDto(
 public record CreateStepDto(
     string Title,
     string Description,
-    StageStatus Stage,
-    bool? IsCompleted,
     Role RoleAssigned,
-    String? StartDate,
-    List<String>? ArrivingAndEndDates,
-    String? Provider
+    StageStatus Stage
 );
