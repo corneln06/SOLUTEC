@@ -2,15 +2,16 @@ package dk.via.solutec.Service.Item;
 
 import dk.via.solutec.DTOs.Item.CreateItemDto;
 import dk.via.solutec.Model.Item;
+import dk.via.solutec.Model.Step;
 import dk.via.solutec.Repository.ItemRepository;
 import dk.via.solutec.Repository.StepRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -55,17 +56,25 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @Transactional
     public Item updateItem(Long id, CreateItemDto request) {
         Item existing = getItemById(id);
 
-        existing.setName(request.name());
-        existing.setDateAdded(request.dateAdded());
-        existing.setItemWorkflow(request.itemWorkflow().stream()
+        List<Step> steps = request.itemWorkflow().stream()
                 .map(stepId -> stepRepository.findById(stepId)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Step " + stepId + " not found")))
-                .toList()
-        );
-        return itemRepository.save(existing);
+                .toList();
+
+        existing.setName(request.name());
+        if (request.dateAdded() != null) {
+            existing.setDateAdded(request.dateAdded());
+        }
+
+        existing.getItemWorkflow().clear();
+        itemRepository.flush();
+
+        existing.setItemWorkflow(steps);
+        return existing;
     }
 
     @Override

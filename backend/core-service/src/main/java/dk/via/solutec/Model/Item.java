@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 
@@ -30,7 +31,7 @@ public class Item {
     @JsonFormat(pattern = "dd-MM-yyyy")
     private Date dateAdded;
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany
     @JoinTable(
             name = "item_steps_workflow",
             joinColumns = @JoinColumn(name = "item_id"),
@@ -42,11 +43,13 @@ public class Item {
     public Item(String name, Date dateAdded, List<Step> itemWorkflow) {
         this.name = name;
         this.dateAdded = dateAdded;
-        this.itemWorkflow = itemWorkflow;
+        setItemWorkflow(itemWorkflow);
     }
 
     public void setItemWorkflow(List<Step> steps) {
+        List<Step> sorted = new ArrayList<>(steps);
+        sorted.sort(Comparator.comparing(Step::getStage));
         this.itemWorkflow.clear();
-        this.itemWorkflow.addAll(steps);
+        this.itemWorkflow.addAll(sorted);
     }
 }
