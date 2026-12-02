@@ -1,0 +1,316 @@
+@using System.ComponentModel.DataAnnotations
+@using Solutec.Frontend.Models.Step
+@using Solutec.Frontend.Models.Workflow
+
+<Modal IsOpen="IsOpen && !confirmingDelete"
+       Title="@(IsEditing ? "Edit item type" : "New item type")"
+       Subtitle="Add steps under the stage they belong to. Within a stage, steps are done top to bottom."
+       IsEdit="IsEditing"
+       Model="form"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Busy="busy"
+       Width="760px">
+    <ChildContent>
+        <div class="form-field">
+            <label for="itemName">Item type name</label>
+            <InputText id="itemName" @bind-Value="form.Name" placeholder="e.g. Window" />
+            <ValidationMessage For="() => form.Name" />
+        </div>
+
+        @{
+            var number = 0;
+            var stageNumber = 0;
+        }
+        @foreach (var stage in stages)
+        {
+            var steps = form.StepsByStage[stage];
+            stageNumber++;
+
+            <div class="stage-box">
+                <div class="stage-head">
+                    <span class="stage-bar" style="background: @StageColor(stage)"></span>
+                    <span class="stage-title">Stage @stageNumber · @StageLabel(stage)</span>
+                    <span class="stage-count">@StepCountText(steps.Count)</span>
+                </div>
+
+                @if (steps.Count == 0)
+                {
+                    <p class="stage-empty">No steps yet. Add at least one step, or the stage is skipped for this item type.</p>
+                }
+
+                @for (int i = 0; i < steps.Count; i++)
+                {
+                    var step = steps[i];
+                    var index = i;
+                    var error = StepError(step);
+                    number++;
+
+                    <div class="step-row @(error is null ? "" : "has-error")">
+                        <span class="step-number">@number</span>
+                        <input class="step-name" placeholder="Step name"
+                               @bind="step.Title" @bind:event="oninput" />
+                        <select class="step-role" @bind="step.Role">
+                            @foreach (var (role, label) in RoleNames)
+                            {
+                                <option value="@role">@label</option>
+                            }
+                        </select>
+                        <button type="button" class="icon-btn" title="Move up"
+                                disabled="@(index == 0)" @onclick="() => Move(steps, index, -1)">
+                            <span class="icon icon-up"></span>
+                        </button>
+                        <button type="button" class="icon-btn" title="Move down"
+                                disabled="@(index == steps.Count - 1)" @onclick="() => Move(steps, index, 1)">
+                            <span class="icon icon-down"></span>
+                        </button>
+                        <button type="button" class="icon-btn icon-btn-delete" title="Remove step"
+                                @onclick="() => steps.Remove(step)">
+                            <span class="icon icon-trash"></span>
+                        </button>
+                    </div>
+                    @if (error is not null)
+                    {
+                        <div class="validation-message step-error">@error</div>
+                    }
+                }
+
+                <button type="button" class="add-step" @onclick="() => AddStep(stage)">
+                    + Add step to @StageLabel(stage)
+                </button>
+            </div>
+        }
+
+        @if (formError is not null)
+        {
+            <p class="modal-alert">@formError</p>
+        }
+    </ChildContent>
+    <FooterStart>
+        @if (IsEditing)
+        {
+            <button type="button" class="modal-btn modal-btn-danger-outline" @onclick="StartDelete">Delete item type</button>
+        }
+    </FooterStart>
+</Modal>
+
+<Modal IsOpen="IsOpen && confirmingDelete"
+       Title="@($"Delete item type \"{Item?.Name}\"?")"
+       PrimaryText="Delete item type"
+       BusyText="Deleting..."
+       Danger="true"
+       OnSubmit="DeleteAsync"
+       OnClose="CancelDelete"
+       Busy="busy"
+       Width="440px">
+    <p>
+        @Item?.Name will no longer appear in the item type list, and it can't be added to new projects.
+        Items already added to a project keep their steps. This cannot be undone.
+    </p>
+    @if (formError is not null)
+    {
+        <p class="modal-alert">@formError</p>
+    }
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+
+    // null = create a new item type
+    [Parameter] public ItemDto? Item { get; set; }
+
+    // true = open straight on the delete confirmation (Delete button of the page)
+    [Parameter] public bool StartWithDelete { get; set; }
+
+    [Parameter] public EventCallback<string> OnSuccess { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // Stages shown in the form. Stages that an edited item already uses are added too,
+    // so its steps are never lost.
+    private static readonly StageStatus[] BaseStages =
+        { StageStatus.PLANNING_AND_BUDGET, StageStatus.BUILDING, StageStatus.INSTALL };
+
+    private static readonly Dictionary<Role, string> RoleNames = new()
+    {
+        [Role.ADMIN] = "Administrator",
+        [Role.SURVEYOR] = "Surveyor",
+        [Role.WORKSHOP] = "Workshop employee"
+    };
+
+    private class StepForm
+    {
+        public long? Id { get; init; }
+        public StageStatus Stage { get; init; }
+        public string Title { get; set; } = "";
+        public Role Role { get; set; }
+
+        // Values loaded from the backend, to know if an existing step was changed
+        public string OriginalTitle { get; init; } = "";
+        public Role OriginalRole { get; init; }
+
+        public bool IsChanged => Title.Trim() != OriginalTitle || Role != OriginalRole;
+    }
+
+    private class ItemForm
+    {
+        [Required(ErrorMessage = "Enter a name for the item type.")]
+        public string Name { get; set; } = "";
+
+        public Dictionary<StageStatus, List<StepForm>> StepsByStage { get; } = new();
+    }
+
+    private ItemForm form = new();
+    private List<StageStatus> stages = new();
+    private bool confirmingDelete;
+    private bool openedForDelete;
+    private bool triedToSave;
+    private string? formError;
+    private bool busy;
+    private bool wasOpen;
+
+    private bool IsEditing => Item is not null;
+
+    // Steps in the order they are done: stage by stage, top to bottom
+    private IEnumerable<StepForm> AllSteps => stages.SelectMany(s => form.StepsByStage[s]);
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !wasOpen)
+        {
+            var itemSteps = Item?.ItemWorkflow ?? new List<StepDto>();
+
+            stages = BaseStages
+                .Union(itemSteps.Select(s => s.Stage))
+                .OrderBy(s => s)
+                .ToList();
+
+            form = new ItemForm { Name = Item?.Name ?? "" };
+            foreach (var stage in stages)
+            {
+                form.StepsByStage[stage] = itemSteps
+                    .Where(s => s.Stage == stage)
+                    .Select(s => new StepForm
+                    {
+                        Id = s.Id,
+                        Stage = s.Stage,
+                        Title = s.Title,
+                        Role = s.RoleAssigned,
+                        OriginalTitle = s.Title,
+                        OriginalRole = s.RoleAssigned
+                    })
+                    .ToList();
+            }
+
+            // A new item type starts with one empty step, ready to type
+            if (!IsEditing)
+                AddStep(stages[0]);
+
+            confirmingDelete = StartWithDelete;
+            openedForDelete = StartWithDelete;
+            triedToSave = false;
+            formError = null;
+        }
+        wasOpen = IsOpen;
+    }
+
+    private void AddStep(StageStatus stage) =>
+        form.StepsByStage[stage].Add(new StepForm { Stage = stage, Role = DefaultRole(stage) });
+
+    private static void Move(List<StepForm> steps, int index, int direction)
+    {
+        var target = index + direction;
+        if (target < 0 || target >= steps.Count)
+            return;
+        (steps[index], steps[target]) = (steps[target], steps[index]);
+    }
+
+    // Empty names are only flagged after trying to save.
+    // Repeated names are flagged right away, on the second (and later) step with that name.
+    private string? StepError(StepForm step)
+    {
+        var title = step.Title.Trim();
+        if (title.Length == 0)
+            return triedToSave ? "Enter a step name." : null;
+
+        var earlier = AllSteps.TakeWhile(s => s != step);
+        if (earlier.Any(s => string.Equals(s.Title.Trim(), title, StringComparison.OrdinalIgnoreCase)))
+            return "Step names must be unique.";
+
+        return null;
+    }
+
+    private async Task SaveAsync()
+    {
+        triedToSave = true;
+        formError = null;
+
+        var steps = AllSteps.ToList();
+        if (steps.Count == 0)
+        {
+            formError = "Add at least one step.";
+            return;
+        }
+        if (steps.Any(s => StepError(s) is not null))
+            return;
+
+        // TODO: connect with the backend
+        // form.Name.Trim()  -> item name
+        // steps             -> steps in order (Id is null for new steps, IsChanged for edited ones)
+        await Task.CompletedTask;
+    }
+
+    private void StartDelete()
+    {
+        formError = null;
+        confirmingDelete = true;
+    }
+
+    // Opened from the page's Delete button: Cancel closes everything.
+    // Opened from the edit form: Cancel goes back to the form.
+    private async Task CancelDelete()
+    {
+        formError = null;
+        if (openedForDelete)
+            await OnClose.InvokeAsync();
+        else
+            confirmingDelete = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (Item is null) return;
+        formError = null;
+        // TODO: connect with the backend (delete Item.Id)
+        await Task.CompletedTask;
+    }
+
+    private static string StepCountText(int count) => count switch
+    {
+        0 => "no steps",
+        1 => "1 step",
+        _ => $"{count} steps"
+    };
+
+    private static Role DefaultRole(StageStatus stage) =>
+        stage == StageStatus.BUILDING ? Role.WORKSHOP : Role.SURVEYOR;
+
+    private static string StageLabel(StageStatus stage) => stage switch
+    {
+        StageStatus.PLANNING_AND_BUDGET => "Planning & budget",
+        StageStatus.BUILDING => "Building",
+        StageStatus.INSTALL => "Installation",
+        StageStatus.CLOSURE => "Closure",
+        StageStatus.AFTERSERVICE => "After service",
+        _ => stage.ToString()
+    };
+
+    private static string StageColor(StageStatus stage) => stage switch
+    {
+        StageStatus.PLANNING_AND_BUDGET => "#2b5b8c",
+        StageStatus.BUILDING => "#d97a2b",
+        StageStatus.INSTALL => "#7c3aed",
+        StageStatus.CLOSURE => "#16a34a",
+        StageStatus.AFTERSERVICE => "#6b7280",
+        _ => "#9ca3af"
+    };
+}

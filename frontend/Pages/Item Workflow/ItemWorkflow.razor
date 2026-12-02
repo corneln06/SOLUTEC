@@ -15,7 +15,7 @@
             Each item type has a fixed list of steps. Every item of that type in a project
             goes through these steps in order, and each step is done by one role.
         </p>
-        <button class="new-type">+ New Item Type</button>
+        <button class="new-type" @onclick="OpenNewItemModal">+ New Item Type</button>
     </div>
 
     <div class="panels">
@@ -53,13 +53,14 @@
                     <div class="detail-actions">
                         @if (isEditing)
                         {
-                            <button class="btn btn-primary" @onclick="() => isEditing = false">Done</button>
+                            <button class="btn" @onclick="RestoreOrder">Restore</button>
+                            <button class="btn btn-primary" @onclick="FinishReorder">Done</button>
                         }
                         else
                         {
-                            <button class="btn" @onclick="() => isEditing = true">Reorder</button>
-                            <button class="btn" @onclick="() => isEditing = true">Edit</button>
-                            <button class="btn btn-danger" @onclick="() => dialogOpen = true">Delete</button>
+                            <button class="btn" @onclick="StartReorder">Reorder</button>
+                            <button class="btn" @onclick="OpenEditItemModal">Edit</button>
+                            <button class="btn btn-danger" @onclick="OpenDeleteModal">Delete</button>
                         }
                     </div>
                 </div>
@@ -80,8 +81,8 @@
                                                  IsFirst="i == 0"
                                                  IsLast="i == group.Steps.Count - 1"
                                                  ShowReorder="isEditing"
-                                                 OnMoveUp="() => Move(group.Steps, step, -1)"
-                                                 OnMoveDown="() => Move(group.Steps, step, 1)" />
+                                                 OnMoveUp="() => Move(step, -1)"
+                                                 OnMoveDown="() => Move(step, 1)" />
                             }
                         </WorkflowStage>
                     }
@@ -96,6 +97,12 @@
     </div>
 </section>
 
+<ItemFormModal IsOpen="dialogOpen"
+               Item="editing"
+               StartWithDelete="deleting"
+               OnSuccess="HandleSuccessAsync"
+               OnClose="CloseDialog" />
+
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     
@@ -106,6 +113,7 @@
 
     private bool dialogOpen;
     private ItemDto? editing;
+    private bool deleting;
     
     protected override async Task OnInitializedAsync()
     {
@@ -138,12 +146,6 @@
     
     private bool isEditing;
 
-    private void Select(ItemDto item)
-    {
-        selected = item;
-        isEditing = false;
-    }
-
     private static int TotalSteps(ItemDto item) => item.ItemWorkflow?.Count ?? 0;
 
     private static List<StageGroup> GetGroups(ItemDto item)
@@ -164,17 +166,86 @@
         return groups;
     }
 
-    private static void Move(List<StepDto> stageSteps, StepDto step, int direction)
-    {
-        var from = stageSteps.IndexOf(step);
-        var to = from + direction;
-        if (from < 0 || to < 0 || to >= stageSteps.Count)
-            return;
-
-        (stageSteps[from], stageSteps[to]) = (stageSteps[to], stageSteps[from]);
-    }
-
     private static string StepCountText(int count) => count == 1 ? "1 step" : $"{count} steps";
 
     private static string StageCountText(int count) => count == 1 ? "1 stage" : $"{count} stages";
+    
+    private List<StepDto>? orderBeforeReorder;
+
+    private void Select(ItemDto item)
+    {
+        if (isEditing)
+            RestoreOrder();
+
+        orderBeforeReorder = null;
+        selected = item;
+        isEditing = false;
+    }
+
+    private void StartReorder()
+    {
+        if (selected?.ItemWorkflow is null) return;
+        orderBeforeReorder = selected.ItemWorkflow.ToList();
+        isEditing = true;
+    }
+
+    private void RestoreOrder()
+    {
+        if (selected?.ItemWorkflow is null || orderBeforeReorder is null) return;
+        selected.ItemWorkflow.Clear();
+        selected.ItemWorkflow.AddRange(orderBeforeReorder);
+        isEditing = false;
+    }
+
+    private void FinishReorder()
+    {
+        // TODO: save the new order in the backend (selected.ItemWorkflow)
+        orderBeforeReorder = null;
+        isEditing = false;
+    }
+
+    private void Move(StepDto step, int direction)
+    {
+        if (selected?.ItemWorkflow is null) return;
+        var all = selected.ItemWorkflow;
+
+        var sameStage = all.Where(s => s.Stage == step.Stage).ToList();
+        var target = sameStage.IndexOf(step) + direction;
+        if (target < 0 || target >= sameStage.Count)
+            return;
+
+        var a = all.IndexOf(step);
+        var b = all.IndexOf(sameStage[target]);
+        (all[a], all[b]) = (all[b], all[a]);
+    }
+
+    private void OpenDeleteModal()
+    {
+        dialogOpen = true;
+        deleting = true;
+        editing = selected;
+    }
+
+    private void OpenNewItemModal()
+    {
+        dialogOpen = true;
+        deleting = false;
+        editing = null;
+    }
+    
+    
+    private void OpenEditItemModal()
+    {
+        dialogOpen = true;
+        deleting = false;
+        editing = selected;
+    }
+    
+    private void CloseDialog()
+    {
+        dialogOpen = false;
+        deleting = false;
+    }
+    
+    [Parameter] public EventCallback<string> HandleSuccessAsync { get; set; }
 }
