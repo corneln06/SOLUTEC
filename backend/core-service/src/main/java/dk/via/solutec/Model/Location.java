@@ -17,4 +17,5 @@ import lombok.Setter;
 public class Location {
     @Id
     private String location;
+    private String areaCovered;
 }
