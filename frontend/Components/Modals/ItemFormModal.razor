@@ -229,16 +229,11 @@
     }
 
     // Empty names are only flagged after trying to save.
-    // Repeated names are flagged right away, on the second (and later) step with that name.
     private string? StepError(StepForm step)
     {
         var title = step.Title.Trim();
         if (title.Length == 0)
             return triedToSave ? "Enter a step name." : null;
-
-        var earlier = AllSteps.TakeWhile(s => s != step);
-        if (earlier.Any(s => string.Equals(s.Title.Trim(), title, StringComparison.OrdinalIgnoreCase)))
-            return "Step names must be unique.";
 
         return null;
     }
