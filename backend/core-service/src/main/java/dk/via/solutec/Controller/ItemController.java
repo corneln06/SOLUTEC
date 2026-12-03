@@ -57,4 +57,10 @@ public class ItemController {
     itemService.deleteItem(id);
     return ResponseEntity.noContent().build();
   }
+
+  @Operation(summary = "Get all templates")
+  @GetMapping("/templates")
+  public List<Item> getAllTemplates() {
+    return itemService.getAllTemplates();
+  }
 }

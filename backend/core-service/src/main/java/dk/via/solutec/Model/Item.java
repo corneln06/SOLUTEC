@@ -24,6 +24,7 @@ public class Item {
     private Long id;
 
     private String name;
+    private Boolean isTemplate = false;
 
     @JsonFormat(pattern = "dd-MM-yyyy")
     private Date dateAdded;
@@ -37,10 +38,11 @@ public class Item {
     @OrderColumn(name = "step_order") // with this line steps will be retrieved on the same time that they were saved
     private List<Step> itemWorkflow = new ArrayList<>();
 
-    public Item(String name, Date dateAdded, List<Step> itemWorkflow) {
+    public Item(String name, Date dateAdded, List<Step> itemWorkflow, Boolean isTemplate) {
         this.name = name;
         this.dateAdded = dateAdded;
         setItemWorkflow(itemWorkflow);
+        this.isTemplate = isTemplate;
     }
 
     public void setItemWorkflow(List<Step> steps) {

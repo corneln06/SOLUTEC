@@ -10,5 +10,9 @@ import java.util.Date;
 import java.util.List;
 
 
-public record CreateItemDto(@NotBlank String name, @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date dateAdded, @NotEmpty List<Long> itemWorkflow) {
+public record CreateItemDto(@NotBlank String name, @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date dateAdded, @NotEmpty List<Long> itemWorkflow, Boolean isTemplate) {
+
+    public CreateItemDto {
+        if (isTemplate == null) isTemplate = false;
+    }
 }

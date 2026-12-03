@@ -50,7 +50,8 @@ public class ItemServiceImpl implements ItemService {
                 request.itemWorkflow().stream()
                     .map(id -> stepRepository.findById(id)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Step " + id + " not found")))
-                    .toList()
+                    .toList(),
+                request.isTemplate()
         );
         return itemRepository.save(item);
     }
@@ -83,6 +84,11 @@ public class ItemServiceImpl implements ItemService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found");
         }
         itemRepository.deleteById(id);
+    }
+
+    @Override
+    public List<Item> getAllTemplates() {
+        return itemRepository.findAll().stream().filter(item -> item.getIsTemplate() == true).toList();
     }
 
     private static boolean isBlank(String value) {
