@@ -1,4 +1,3 @@
-using Solutec.Frontend.Models;
 using Solutec.Frontend.Models.Employee;
 
 namespace Solutec.Frontend.Services;

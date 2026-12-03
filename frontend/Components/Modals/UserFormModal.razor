@@ -6,7 +6,7 @@
 <Modal IsOpen="IsOpen && !confirmingDelete"
        Title="@(IsEditing ? "Edit user" : "New user")"
        Subtitle="@(IsEditing ? "Change the username, password or role." : "The employee will log in with this username and password.")"
-IsEdit="IsEditing"
+       IsEdit="IsEditing"
        Model="form"
        OnSubmit="SaveAsync"
        OnClose="OnClose"

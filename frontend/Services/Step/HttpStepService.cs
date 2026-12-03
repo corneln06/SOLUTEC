@@ -1,34 +1,34 @@
-using System.Net.Http.Json;
 using System.Text.Json;
-using Solutec.Frontend.Models;
-using Solutec.Frontend.Models.Employee;
+using Solutec.Frontend.Models.Step;
 
-namespace Solutec.Frontend.Services;
+namespace Solutec.Frontend.Services.Step;
 
-public class HttpEmployeeService : IEmployeeService
+public class HttpStepService : IStepService
 {
-    private const string Url = "api/v1/employees";
+    private const string Url = "api/v1/steps";
     private readonly HttpClient http;
 
-    public HttpEmployeeService(HttpClient http)
+    public HttpStepService(HttpClient http)
     {
         this.http = http;
     }
 
-    public async Task<List<EmployeeDto>> GetAllAsync()
+    public async Task<List<StepDto>> GetAllAsync()
     {
         var response = await SendAsync(() => http.GetAsync(Url));
         await EnsureSuccessAsync(response);
-        return await response.Content.ReadFromJsonAsync<List<EmployeeDto>>() ?? new();
+        return await response.Content.ReadFromJsonAsync<List<StepDto>>() ?? new();
     }
 
-    public async Task AddAsync(EmployeeRequest request)
+    public async Task<StepDto> AddAsync(CreateStepDto request)
     {
         var response = await SendAsync(() => http.PostAsJsonAsync(Url, request));
         await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<StepDto>()
+               ?? throw new ApiException("The server did not return the created step.");
     }
 
-    public async Task UpdateAsync(long id, EmployeeRequest request)
+    public async Task UpdateAsync(long id, CreateStepDto request)
     {
         var response = await SendAsync(() => http.PutAsJsonAsync($"{Url}/{id}", request));
         await EnsureSuccessAsync(response);

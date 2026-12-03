@@ -1,0 +1,39 @@
+.stage {
+    padding: 12px 16px 16px;
+    border-radius: 10px;
+    background: #f5f7fa;
+}
+
+.stage-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.stage-bar {
+    width: 4px;
+    height: 18px;
+    flex-shrink: 0;
+    border-radius: 2px;
+}
+.stage-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #111827;
+}
+.stage-count {
+    font-size: 0.82rem;
+    color: #6b7280;
+}
+.stage-next {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.stage-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}

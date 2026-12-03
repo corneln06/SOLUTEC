@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Solutec.Frontend.Models;
+namespace Solutec.Frontend.Models.Login;
 
 public class LoginRequest
 {

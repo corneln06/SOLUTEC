@@ -1,8 +1,8 @@
 using System.Net;
-using System.Net.Http.Json;
 using Solutec.Frontend.Models;
+using Solutec.Frontend.Models.Login;
 
-namespace Solutec.Frontend.Services;
+namespace Solutec.Frontend.Services.Auth;
 
 public class HttpAuthService : IAuthService
 {

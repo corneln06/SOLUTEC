@@ -1,4 +1,5 @@
 using Solutec.Frontend.Models;
+using Solutec.Frontend.Models.Login;
 
 namespace Solutec.Frontend.Services;
 
