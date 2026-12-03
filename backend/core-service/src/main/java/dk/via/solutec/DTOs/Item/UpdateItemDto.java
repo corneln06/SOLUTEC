@@ -1,0 +1,13 @@
+package dk.via.solutec.DTOs.Item;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+
+import java.util.Date;
+import java.util.List;
+
+public record UpdateItemDto(@NotBlank String name, @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date dateAdded, @NotEmpty List<Long> itemWorkflow) {
+}
+

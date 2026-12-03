@@ -6,7 +6,7 @@ public interface IItemService
 {
     Task<List<ItemDto>> GetAllAsync();
     Task AddAsync(CreateItemDto request);
-    Task UpdateAsync(long id, CreateItemDto request);
+    Task UpdateAsync(long id, UpdateItemDto request);
     Task DeleteAsync(long id);
     Task<List<ItemDto>> GetAllTemplatesAsync();
 }
