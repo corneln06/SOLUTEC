@@ -88,17 +88,7 @@ class StepControllerTest {
                 .andExpect(jsonPath("$.title").value("Order panels"));
     }
 
-    @Test
-    @DisplayName("STP_C05 Exceptions: POST a duplicate step returns 409")
-    void create_duplicate_returnsConflict() throws Exception {
-        when(stepService.addStep(any()))
-                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "A step with this name already exists"));
 
-        mockMvc.perform(post("/api/v1/steps")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(STEP_JSON))
-                .andExpect(status().isConflict());
-    }
 
     @Test
     @DisplayName("STP_C06 Exceptions: DELETE an unknown step returns 404")

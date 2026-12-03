@@ -85,7 +85,6 @@ class StepServiceImplTest {
     @Test
     @DisplayName("STP_S04 One: a valid step is saved with its stage and role")
     void addStep_valid_savesIt() {
-        when(stepRepository.existsStepByTitle("Order panels")).thenReturn(false);
         saveReturnsWhatItGets();
 
         Step created = stepService.addStep(request("Order panels", "Order from provider", StageStatus.BUILDING, false));
@@ -125,7 +124,6 @@ class StepServiceImplTest {
     @Test
     @DisplayName("STP_S08 Boundary: a new step always starts as not completed")
     void addStep_completedInRequest_startsNotCompleted() {
-        when(stepRepository.existsStepByTitle("Order panels")).thenReturn(false);
         saveReturnsWhatItGets();
 
         Step created = stepService.addStep(request("Order panels", "Order from provider", StageStatus.BUILDING, true));
@@ -160,15 +158,7 @@ class StepServiceImplTest {
         assertSame(provider, updated.getProvider());
     }
 
-    @Test
-    @DisplayName("STP_S11 Exceptions: a step title that already exists gives 409")
-    void addStep_duplicateTitle_returnsConflict() {
-        when(stepRepository.existsStepByTitle("Order panels")).thenReturn(true);
-        CreateStepDto request = request("Order panels", "Order from provider", StageStatus.BUILDING, false);
 
-        assertEquals(HttpStatus.CONFLICT, statusOf(() -> stepService.addStep(request)));
-        verify(stepRepository, never()).save(any(Step.class));
-    }
 
     @Test
     @DisplayName("STP_S12 Exceptions: an unknown id gives 404")

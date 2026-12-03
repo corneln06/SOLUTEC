@@ -4,6 +4,7 @@ using Solutec.Frontend.Auth;
 using Solutec.Frontend.Models;
 using Solutec.Frontend.Services;
 using Solutec.Frontend.Tests.Fakes;
+using Solutec.Frontend.Models.Login;
 
 namespace Solutec.Frontend.Tests.Auth;
 

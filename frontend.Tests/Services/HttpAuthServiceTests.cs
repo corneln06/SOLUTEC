@@ -2,6 +2,8 @@ using System.Net;
 using Solutec.Frontend.Models;
 using Solutec.Frontend.Services;
 using Solutec.Frontend.Tests.Fakes;
+using Solutec.Frontend.Models.Login;
+using Solutec.Frontend.Services.Auth;
 
 namespace Solutec.Frontend.Tests.Services;
 
