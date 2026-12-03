@@ -43,10 +43,6 @@ public class StepServiceImpl implements StepService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Step responsible is required");
         }
 
-        if (stepRepository.existsStepByTitle(request.title())){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A step with this name already exists");
-        }
-
         Step step = new Step(request.title(),
                 request.description(),
                 false,

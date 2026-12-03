@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using Solutec.Frontend.Models;
+using Solutec.Frontend.Models.Login;
 using Solutec.Frontend.Services;
 
 namespace Solutec.Frontend.Auth;

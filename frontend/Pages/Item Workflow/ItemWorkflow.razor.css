@@ -63,12 +63,16 @@
   gap: 12px;
   margin-bottom: 18px;
 }
-.detail-header h2 {
-  margin: 0 0 6px;
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title-row h2 {
+  margin: 0 6px 0 0;
   font-size: 1.2rem;
   color: #111827;
 }
-.detail-meta { display: flex; gap: 6px; }
 .detail-actions { display: flex; gap: 8px; }
 
 .btn {
@@ -89,18 +93,22 @@
   color: #ffffff;
 }
 .btn-primary:hover { background: #224a73; }
-.btn-danger { color: #b42318; }
-.btn-danger:hover { border-color: #f5c2c0; background: #fdecec; }
+.btn-danger {
+  border-color: #c9372c;
+  background: #c9372c;
+  color: #ffffff;
+}
+.btn-danger:hover { border-color: #a82d24; background: #a82d24; }
 
-.steps {
+.stages {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
 }
 
 .note {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   margin: 18px 0 0;
   padding: 10px 14px;
@@ -115,10 +123,9 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+  border: 1.5px solid #2b5b8c;
   border-radius: 50%;
-  background: #2b5b8c;
-  color: #ffffff;
-  font-size: 0.7rem;
+  color: #2b5b8c;
+  font-size: 0.68rem;
   font-weight: 700;
-  font-style: italic;
 }

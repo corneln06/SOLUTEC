@@ -1,0 +1,136 @@
+.stage-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #f5f7fa;
+}
+
+.stage-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.stage-bar {
+    width: 4px;
+    height: 18px;
+    flex-shrink: 0;
+    border-radius: 2px;
+}
+.stage-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #111827;
+}
+.stage-count {
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+.stage-empty {
+    margin: 0 0 4px 12px;
+    font-size: 0.88rem;
+    color: #6b7280;
+}
+
+.step-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+}
+.step-row.has-error {
+    margin-bottom: 0;
+    border-color: #e5484d;
+    background: #fdf2f2;
+}
+
+.step-number {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #eef0f3;
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+
+.step-name,
+.step-role {
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #ffffff;
+    font: inherit;
+    font-size: 0.95rem;
+    color: #111827;
+}
+.step-name { flex: 1.2; }
+.step-role { flex: 1; cursor: pointer; }
+.step-name:focus,
+.step-role:focus {
+    outline: none;
+    border-color: #2b5b8c;
+    box-shadow: 0 0 0 3px rgba(43, 91, 140, 0.15);
+}
+.has-error .step-name { border-color: #e5484d; }
+
+.step-error {
+    margin: 6px 0 8px;
+}
+
+.icon-btn {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    padding: 4px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: #374151;
+    cursor: pointer;
+}
+.icon-btn:hover:not(:disabled) { background: #eef0f3; }
+.icon-btn:disabled { color: #d1d5db; cursor: default; }
+.icon-btn-delete { color: #9ca3af; }
+.icon-btn-delete:hover { color: #d32f2f; }
+
+.icon {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    background-color: currentColor;
+}
+.icon-up {
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m18 15-6-6-6 6'/></svg>") no-repeat center / contain;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m18 15-6-6-6 6'/></svg>") no-repeat center / contain;
+}
+.icon-down {
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>") no-repeat center / contain;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>") no-repeat center / contain;
+}
+.icon-trash {
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h18'/><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/><path d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/><path d='M10 11v6'/><path d='M14 11v6'/></svg>") no-repeat center / contain;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h18'/><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/><path d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/><path d='M10 11v6'/><path d='M14 11v6'/></svg>") no-repeat center / contain;
+}
+
+.add-step {
+    margin-top: 2px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #2b5b8c;
+    cursor: pointer;
+}
+.add-step:hover { background: #e8eef5; }
