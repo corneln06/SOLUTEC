@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/frontend.Tests/">
+    <Project Path="frontend.Tests/Solutec.Frontend.Tests.csproj" />
+  </Folder>
+  <Folder Name="/frontend/">
+    <Project Path="frontend/Solutec.Frontend.csproj" />
+  </Folder>
+</Solution>
