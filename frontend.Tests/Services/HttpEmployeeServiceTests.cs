@@ -1,5 +1,6 @@
 using System.Net;
 using Solutec.Frontend.Models;
+using Solutec.Frontend.Models.Employee;
 using Solutec.Frontend.Services;
 using Solutec.Frontend.Tests.Fakes;
 
