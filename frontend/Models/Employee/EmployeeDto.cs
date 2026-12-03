@@ -1,4 +1,4 @@
-namespace Solutec.Frontend.Models;
+namespace Solutec.Frontend.Models.Employee;
 
 public record EmployeeDto(long Id, string UserName, string Role, List<string> ResponsibleFor);
 

@@ -1,12 +1,20 @@
 @page "/payments"
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @attribute [Authorize(Roles = "ADMIN")]
 @using System.Globalization
+@using Solutec.Frontend.Models.Installments
+@using Solutec.Frontend.Models.PaymentPlan
+@inject IPaymentService PaymentService
 
 <PageTitle>Payments</PageTitle>
 
 <div class="payments-page">
     <SectionContent SectionName="page-title">Payments</SectionContent>
+
+    @if (error is not null)
+    {
+        <div class="page-error">@error</div>
+    }
 
     <div class="summary-cards">
         <div class="card summary-card">
@@ -27,43 +35,56 @@
         <div class="card panel">
             <div class="panel-header">
                 <h2>Projects</h2>
-                <span class="count-badge">@projects.Count</span>
+                <span class="count-badge">@plans.Count</span>
             </div>
 
-            <table class="table projects-table">
-                <thead>
-                    <tr>
-                        <th>Project</th>
-                        <th>Paid</th>
-                        <th>Outstanding</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var project in projects)
-                    {
-                        var paid = PaidCount(project);
-                        var total = Installments(project).Count;
-                        var percent = total == 0 ? 0 : paid * 100 / total;
-
-                        <tr class="@(project == selected ? "selected" : "")" @onclick="() => SelectProject(project)">
-                            <td>
-                                <div class="project-name">@project.Name</div>
-                                <div class="client-name">@project.ClientName</div>
-                            </td>
-                            <td>
-                                <div class="progress-cell">
-                                    <div class="progress">
-                                        <div class="progress-bar @(paid == total && total > 0 ? "complete" : "")"
-                                             style="width: @(percent)%"></div>
-                                    </div>
-                                    <span class="progress-text">@paid/@total</span>
-                                </div>
-                            </td>
-                            <td>@Money(Outstanding(project))</td>
+            @if (loading)
+            {
+                <div class="empty">Loading...</div>
+            }
+            else if (plans.Count == 0)
+            {
+                <div class="empty">No payment plans yet.</div>
+            }
+            else
+            {
+                <table class="table projects-table">
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Paid</th>
+                            <th>Outstanding</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var plan in plans)
+                        {
+                            var percent = plan.TotalCount == 0 ? 0 : plan.PaidCount * 100 / plan.TotalCount;
+                            var complete = plan.TotalCount > 0 && plan.PaidCount == plan.TotalCount;
+
+                            <tr class="@(selected?.PaymentPlanId == plan.PaymentPlanId ? "selected" : "")"
+                                @onclick="() => SelectPlanAsync(plan)">
+                                <td>
+                                    <div class="project-name">@plan.ProjectName</div>
+                                    @if (!string.IsNullOrEmpty(plan.ClientName))
+                                    {
+                                        <div class="client-name">@plan.ClientName</div>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="progress-cell">
+                                        <div class="progress">
+                                            <div class="progress-bar @(complete ? "complete" : "")" style="width: @(percent)%"></div>
+                                        </div>
+                                        <span class="progress-text">@plan.PaidCount/@plan.TotalCount</span>
+                                    </div>
+                                </td>
+                                <td>@Money(plan.Outstanding)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
         </div>
 
         <div class="card panel">
@@ -74,160 +95,195 @@
             else
             {
                 <div class="panel-header">
-                    <h2>@selected.Name · Installments</h2>
+                    <h2>@selected.ProjectName · Installments</h2>
                     <button class="btn-outline" @onclick="AddInstallment">+ Add Installment</button>
                 </div>
 
                 <div class="panel-body">
-                    <table class="table installments-table">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Method</th>
-                                <th>Amount</th>
-                                <th>Interest</th>
-                                <th>Due</th>
-                                <th>Status</th>
-                                <th>Paid on</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var installment in Installments(selected))
-                            {
+                    @if (installments.Count == 0)
+                    {
+                        <div class="empty">No installments yet.</div>
+                    }
+                    else
+                    {
+                        <table class="table installments-table">
+                            <thead>
                                 <tr>
-                                    <td>@installment.Number</td>
-                                    <td>@installment.Method</td>
-                                    <td>@Money(installment.Amount)</td>
-                                    <td>@Money(installment.InterestAmount)</td>
-                                    <td>@Date(installment.DueDate)</td>
-                                    <td>
-                                        @if (installment.IsPaid)
-                                        {
-                                            <span class="badge paid">Paid</span>
-                                        }
-                                        else if (IsOverdue(installment))
-                                        {
-                                            <span class="badge overdue">Overdue</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge unpaid">Unpaid</span>
-                                        }
-                                    </td>
-                                    <td>@(installment.PaidDate is null ? "—" : Date(installment.PaidDate.Value))</td>
-                                    <td>
-                                        <button class="icon-btn" title="Edit" @onclick="() => EditInstallment(installment)">
-                                            <svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                                        </button>
-                                    </td>
+                                    <th>#</th>
+                                    <th>Method</th>
+                                    <th>Amount</th>
+                                    <th>Interest</th>
+                                    <th>Due</th>
+                                    <th>Status</th>
+                                    <th>Paid on</th>
+                                    <th></th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < installments.Count; i++)
+                                {
+                                    var installment = installments[i];
+
+                                    <tr>
+                                        <td>@(i + 1)</td>
+                                        <td>@installment.Method</td>
+                                        <td>@Money(installment.Amount)</td>
+                                        <td>@Money(installment.InterestAmount)</td>
+                                        <td>@Date(installment.DueDate)</td>
+                                        <td>
+                                            @if (installment.IsPaid)
+                                            {
+                                                <span class="badge paid">Paid</span>
+                                            }
+                                            else if (IsOverdue(installment))
+                                            {
+                                                <span class="badge overdue">Overdue</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge unpaid">Unpaid</span>
+                                            }
+                                        </td>
+                                        <td>@(installment.PaidDate is null ? "—" : Date(installment.PaidDate.Value))</td>
+                                        <td>
+                                            <button class="icon-btn" title="Edit" @onclick="() => EditInstallment(installment)">
+                                                <svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
                 </div>
 
                 <div class="panel-footer">
                     <div>
                         <span class="summary-label">Installments left</span>
-                        <span class="footer-value">@(Installments(selected).Count - PaidCount(selected)) of @Installments(selected).Count</span>
+                        <span class="footer-value">@installments.Count(i => !i.IsPaid) of @installments.Count</span>
                     </div>
                     <div>
                         <span class="summary-label">Outstanding amount</span>
-                        <span class="footer-value">@Money(Outstanding(selected))</span>
+                        <span class="footer-value">@Money(installments.Where(i => !i.IsPaid).Sum(i => i.Amount + i.InterestAmount))</span>
                     </div>
                 </div>
             }
         </div>
     </div>
+
+    <InstallmentModal IsOpen="modalOpen"
+                      Installment="editingInstallment"
+                      PaymentPlanId="@(selected?.PaymentPlanId ?? 0)"
+                      ProjectName="@selected?.ProjectName"
+                      Number="ModalNumber"
+                      Error="@modalError"
+                      OnSave="SaveInstallmentAsync"
+                      OnClose="CloseModal" />
 </div>
 
 @code {
-    private record ProjectRow(long PaymentPlanId, string Name, string ClientName);
+    private List<PaymentPlanOverviewDto> plans = new();
+    private List<InstallmentDto> installments = new();
+    private PaymentPlanOverviewDto? selected;
+    private bool loading = true;
+    private string? error;
 
-    private record InstallmentRow(
-        int Number,
-        string Method,
-        decimal Amount,
-        decimal InterestAmount,
-        DateOnly DueDate,
-        bool IsPaid,
-        DateOnly? PaidDate);
+    private bool modalOpen;
+    private InstallmentDto? editingInstallment;
+    private string? modalError;
 
-    private List<ProjectRow> projects = new();
-    private Dictionary<long, List<InstallmentRow>> installmentsByPlan = new();
-    private ProjectRow? selected;
-
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        projects = new List<ProjectRow>
-        {
-            new(1, "Villa Moreno", "Carlos Moreno"),
-            new(2, "Andersen Residence", "Mette Andersen"),
-            new(3, "Kraft Townhouse", "Lena Kraft"),
-            new(4, "Birchwood Villa", "Sofie Berg"),
-            new(5, "Harbor View Flat", "Peter Lund"),
-            new(6, "Sunset Terrace", "Henrik Dahl")
-        };
-
-        installmentsByPlan = new Dictionary<long, List<InstallmentRow>>
-        {
-            [1] = new()
-            {
-                new(1, "Bank transfer", 4800, 0, new DateOnly(2026, 10, 1), true, new DateOnly(2026, 9, 28)),
-                new(2, "Bank transfer", 4800, 0, new DateOnly(2026, 11, 1), true, new DateOnly(2026, 10, 30)),
-                new(3, "Card", 4800, 120, new DateOnly(2026, 12, 1), false, null),
-                new(4, "Cash", 4800, 120, new DateOnly(2027, 1, 1), false, null)
-            },
-            [2] = MockInstallments(3, 1, 6200, 0, new DateOnly(2026, 11, 1)),
-            [3] = MockInstallments(2, 0, 9000, 0, new DateOnly(2026, 11, 15)),
-            [4] = MockInstallments(6, 3, 5100, 0, new DateOnly(2026, 9, 1)),
-            [5] = MockInstallments(4, 3, 4100, 0, new DateOnly(2026, 9, 1)),
-            [6] = MockInstallments(4, 4, 3500, 0, new DateOnly(2026, 7, 1))
-        };
-
-        selected = projects.FirstOrDefault();
+        await LoadPlansAsync();
+        if (plans.Count > 0)
+            await SelectPlanAsync(plans[0]);
+        loading = false;
     }
 
-    private static List<InstallmentRow> MockInstallments(int total, int paid, decimal amount, decimal interest, DateOnly firstDue)
+    private async Task LoadPlansAsync()
     {
-        List<InstallmentRow> result = new();
-        for (int i = 0; i < total; i++)
+        try
         {
-            DateOnly due = firstDue.AddMonths(i);
-            bool isPaid = i < paid;
-            result.Add(new InstallmentRow(i + 1, "Bank transfer", amount, interest, due, isPaid, isPaid ? due.AddDays(-2) : null));
+            plans = await PaymentService.GetOverviewAsync();
+            error = null;
         }
-        return result;
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
     }
 
-    private void SelectProject(ProjectRow project) => selected = project;
+    private async Task SelectPlanAsync(PaymentPlanOverviewDto plan)
+    {
+        selected = plan;
+        try
+        {
+            installments = await PaymentService.GetInstallmentsAsync(plan.PaymentPlanId);
+        }
+        catch (ApiException ex)
+        {
+            installments = new();
+            error = ex.Message;
+        }
+    }
+
+    private int ModalNumber =>
+        editingInstallment is null
+            ? installments.Count + 1
+            : installments.FindIndex(i => i.Id == editingInstallment.Id) + 1;
 
     private void AddInstallment()
     {
+        editingInstallment = null;
+        modalError = null;
+        modalOpen = true;
     }
 
-    private void EditInstallment(InstallmentRow installment)
+    private void EditInstallment(InstallmentDto installment)
     {
+        editingInstallment = installment;
+        modalError = null;
+        modalOpen = true;
     }
 
-    private List<InstallmentRow> Installments(ProjectRow project) =>
-        installmentsByPlan.TryGetValue(project.PaymentPlanId, out var list) ? list : new();
+    private void CloseModal() => modalOpen = false;
 
-    private int PaidCount(ProjectRow project) => Installments(project).Count(i => i.IsPaid);
+    private async Task SaveInstallmentAsync(InstallmentDto dto)
+    {
+        modalError = null;
+        try
+        {
+            if (dto.Id == 0)
+            {
+                await PaymentService.AddInstallmentAsync(new CreateInstallmentRequest(
+                    dto.PaymentPlanId, dto.Method, dto.Amount, dto.InterestAmount, dto.DueDate));
+            }
+            else
+            {
+                await PaymentService.UpdateInstallmentAsync(dto.Id, new UpdateInstallmentRequest(
+                    dto.Method, dto.Amount, dto.InterestAmount, dto.DueDate, dto.IsPaid, dto.PaidDate));
+            }
 
-    private decimal Outstanding(ProjectRow project) =>
-        Installments(project).Where(i => !i.IsPaid).Sum(i => i.Amount + i.InterestAmount);
+            modalOpen = false;
 
-    private IEnumerable<InstallmentRow> AllInstallments => installmentsByPlan.Values.SelectMany(i => i);
+            await LoadPlansAsync();
+            var refreshed = plans.FirstOrDefault(p => p.PaymentPlanId == dto.PaymentPlanId);
+            if (refreshed is not null)
+                await SelectPlanAsync(refreshed);
+        }
+        catch (ApiException ex)
+        {
+            modalError = ex.Message;
+        }
+    }
 
-    private decimal TotalOutstanding => projects.Sum(Outstanding);
+    private decimal TotalOutstanding => plans.Sum(p => p.Outstanding);
 
-    private int UnpaidCount => AllInstallments.Count(i => !i.IsPaid);
+    private int UnpaidCount => plans.Sum(p => p.TotalCount - p.PaidCount);
 
-    private int OverdueCount => AllInstallments.Count(IsOverdue);
+    private int OverdueCount => plans.Sum(p => p.OverdueCount);
 
-    private static bool IsOverdue(InstallmentRow installment) =>
+    private static bool IsOverdue(InstallmentDto installment) =>
         !installment.IsPaid && installment.DueDate < DateOnly.FromDateTime(DateTime.Today);
 
     private static string Money(decimal value) => "€ " + value.ToString("N0", CultureInfo.InvariantCulture);
