@@ -26,11 +26,13 @@ public record ItemDto(
     long Id,
     string Name,
     String DateAdded,
-    List<StepDto> ItemWorkflow
+    List<StepDto> ItemWorkflow, 
+    bool IsTemplate
 );
 
 public record CreateItemDto(
     string Name,
     String? DateAdded,
-    [Required, MinLength(1)] List<long> ItemWorkflow
+    [Required, MinLength(1)] List<long> ItemWorkflow,
+    bool IsTemplate
 );

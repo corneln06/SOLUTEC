@@ -145,7 +145,7 @@
     {
         try
         {
-            items = await ItemService.GetAllAsync();
+            items = await ItemService.GetAllTemplatesAsync();
             pageError = null;
         }
         catch (ApiException ex)
@@ -273,7 +273,9 @@
             var request = new CreateItemDto(
                 selected.Name,
                 selected.DateAdded,
-                selected.ItemWorkflow.Select(s => s.Id).ToList());
+                selected.ItemWorkflow.Select(s => s.Id).ToList(),
+                selected.IsTemplate);
+                
 
             await ItemService.UpdateAsync(selected.Id, request);
 

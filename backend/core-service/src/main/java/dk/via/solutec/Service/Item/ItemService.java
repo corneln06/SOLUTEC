@@ -12,4 +12,5 @@ public interface ItemService {
     Item addItem(CreateItemDto request);
     Item updateItem(Long id, CreateItemDto request);
     void deleteItem(Long id);
+    List<Item> getAllTemplates();
 }

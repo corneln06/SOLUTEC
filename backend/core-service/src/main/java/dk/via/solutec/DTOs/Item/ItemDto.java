@@ -11,7 +11,8 @@ public record ItemDto(
         Long id,
         String name,
         Date dateAdded,
-        Map<StageStatus, List<StepDto>> itemWorkflow
+        Map<StageStatus, List<StepDto>> itemWorkflow,
+        Boolean isTemplate
 ) {
     public static ItemDto from(Item entity) {
         Map<StageStatus, List<StepDto>> byStage = new EnumMap<>(StageStatus.class);
@@ -19,6 +20,6 @@ public record ItemDto(
         for (Step step : entity.getItemWorkflow()) {
             byStage.get(step.getStage()).add(StepDto.from(step));
         }
-        return new ItemDto(entity.getId(), entity.getName(), entity.getDateAdded(), byStage);
+        return new ItemDto(entity.getId(), entity.getName(), entity.getDateAdded(), byStage, entity.getIsTemplate());
     }
 }
