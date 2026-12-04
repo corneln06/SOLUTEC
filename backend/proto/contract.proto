@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.solutec.core.grpc";
+option csharp_namespace = "PaymentService.Api.Grpc";
+
+package solutec.project;
+
+service ProjectService {
+  rpc GetProject (GetProjectRequest) returns (ProjectSummary);
+  rpc GetProjects (GetProjectsRequest) returns (GetProjectsResponse);
+}
+
+message GetProjectRequest {
+  int64 project_id = 1;
+}
+
+message GetProjectsRequest {
+  repeated int64 project_ids = 1;
+}
+
+message GetProjectsResponse {
+  repeated ProjectSummary projects = 1;
+}
+
+message ProjectSummary {
+  int64 id = 1;
+  string name = 2;
+  string client_name = 3;
+}

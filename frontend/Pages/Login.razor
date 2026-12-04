@@ -1,0 +1,79 @@
+@page "/"
+@page "/login"
+@using Solutec.Frontend.Auth
+@using Solutec.Frontend.Components.Layout
+@using Solutec.Frontend.Models
+@using Solutec.Frontend.Models.Login
+@using Solutec.Frontend.Services
+@inject SimpleAuthProvider AuthProvider
+@inject NavigationManager Navigation
+@layout EmptyLayout
+
+<PageTitle>Log in</PageTitle>
+
+<div class="auth-page">
+    <div class="auth-card">
+        <h1>Log in</h1>
+        <p class="subtitle">Welcome back to SOLUTEC</p>
+
+
+        <EditForm Model="model" OnValidSubmit="HandleLogin">
+            <DataAnnotationsValidator />
+
+            <div class="field">
+                <label for="userName">Username</label>
+                <InputText id="userName" @bind-Value="model.UserName" />
+                <ValidationMessage For="() => model.UserName" />
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <InputText id="password" type="password" @bind-Value="model.Password" />
+                <ValidationMessage For="() => model.Password" />
+            </div>
+
+            @if (error is not null)
+            {
+                <p class="form-error">@error</p>
+            }
+
+            @if (success is not null)
+            {
+                <p class="form-success">@success</p>
+            }
+
+            <button type="submit" class="btn" disabled="@busy">
+                @(busy ? "Logging in..." : "Log in")
+            </button>
+        </EditForm>
+
+    </div>
+</div>
+
+@code {
+    private LoginRequest model = new();
+    private string? error;
+    private string? success;
+    private bool busy;
+
+    private async Task HandleLogin()
+    {
+        error = null;
+        success = null;
+        busy = true;
+        try
+        {
+            await AuthProvider.LoginAsync(model);
+            success = $"Welcome, {model.UserName}!";
+            Navigation.NavigateTo("/dashboard");
+        }
+        catch (AuthException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

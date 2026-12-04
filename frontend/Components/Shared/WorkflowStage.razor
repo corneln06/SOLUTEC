@@ -1,0 +1,52 @@
+<div class="stage">
+    <div class="stage-header">
+        <span class="stage-bar" style="background: @StageColor(Stage)"></span>
+        <span class="stage-title">Stage @Number · @StageLabel(Stage)</span>
+        <span class="stage-count">@StepText</span>
+        <span class="stage-next">@NextText</span>
+    </div>
+
+    <div class="stage-steps">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    // Stage code as stored in the backend: PLANNING_AND_BUDGET, BUILDING, INSTALL, CLOSURE, AFTERSERVICE
+    [Parameter, EditorRequired] public string Stage { get; set; } = "";
+
+    // Position of this stage among the stages shown for the item (1, 2, 3...)
+    [Parameter] public int Number { get; set; }
+    [Parameter] public int StepCount { get; set; }
+
+    // Next stage that has steps in this item; null when this is the last one
+    [Parameter] public string? NextStage { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string StepText => StepCount == 1 ? "1 step" : $"{StepCount} steps";
+
+    private string NextText => NextStage is null
+        ? "Done → project is completed"
+        : $"Done → project moves to {StageLabel(NextStage)}";
+
+    private static string StageLabel(string stage) => stage switch
+    {
+        "PLANNING_AND_BUDGET" => "Planning & budget",
+        "BUILDING" => "Building",
+        "INSTALL" => "Installation",
+        "CLOSURE" => "Closure",
+        "AFTERSERVICE" => "After service",
+        _ => stage
+    };
+
+    private static string StageColor(string stage) => stage switch
+    {
+        "PLANNING_AND_BUDGET" => "#2b5b8c",
+        "BUILDING" => "#d97a2b",
+        "INSTALL" => "#7c3aed",
+        "CLOSURE" => "#16a34a",
+        "AFTERSERVICE" => "#6b7280",
+        _ => "#9ca3af"
+    };
+}

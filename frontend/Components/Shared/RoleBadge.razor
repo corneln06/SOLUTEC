@@ -1,0 +1,22 @@
+<span class="role-badge @RoleClass">@RoleName</span>
+
+@code {
+    // Role code as stored in the backend: ADMIN, SURVEYOR or WORKSHOP
+    [Parameter, EditorRequired] public string Role { get; set; } = "";
+
+    private string RoleName => Role switch
+    {
+        "ADMIN" => "Administrator",
+        "SURVEYOR" => "Surveyor",
+        "WORKSHOP" => "Workshop employee",
+        _ => Role
+    };
+
+    private string RoleClass => Role switch
+    {
+        "ADMIN" => "role-admin",
+        "SURVEYOR" => "role-surveyor",
+        "WORKSHOP" => "role-workshop",
+        _ => ""
+    };
+}

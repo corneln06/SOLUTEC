@@ -1,0 +1,131 @@
+.page { padding: 20px 28px 28px; }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+.intro {
+  max-width: 620px;
+  margin: 0;
+  font-size: 0.88rem;
+  color: #4b5563;
+}
+.new-type {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #2b5b8c;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.new-type:hover { background: #224a73; }
+
+.panels {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.list-card,
+.detail-card {
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.detail-card { padding: 20px 22px; }
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title-row h2 {
+  margin: 0 6px 0 0;
+  font-size: 1.2rem;
+  color: #111827;
+}
+.detail-actions { display: flex; gap: 8px; }
+
+.btn {
+  padding: 7px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #111827;
+  cursor: pointer;
+}
+.btn:hover { background: #f3f4f6; }
+.btn-primary {
+  border-color: #2b5b8c;
+  background: #2b5b8c;
+  color: #ffffff;
+}
+.btn-primary:hover { background: #224a73; }
+.btn-danger {
+  border-color: #c9372c;
+  background: #c9372c;
+  color: #ffffff;
+}
+.btn-danger:hover { border-color: #a82d24; background: #a82d24; }
+
+.stages {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #e8f0f8;
+  font-size: 0.82rem;
+  color: #2b5b8c;
+}
+.note-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1.5px solid #2b5b8c;
+  border-radius: 50%;
+  color: #2b5b8c;
+  font-size: 0.68rem;
+  font-weight: 700;
+}

@@ -7,4 +7,25 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
+  <ItemGroup>
+    <_ContentIncludedByDefault Remove="Components\Pages\Dashboard\AdminDashboard.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Error.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Login.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\NotFound.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Payments\Payments.razor" />
+    <_ContentIncludedByDefault Remove="Components\Pages\Users\Users.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Pages\Dashboard\AdminDashboard.razor" />
+    <AdditionalFiles Include="Pages\Error.razor" />
+    <AdditionalFiles Include="Pages\Login.razor" />
+    <AdditionalFiles Include="Pages\NotFound.razor" />
+    <AdditionalFiles Include="_Imports.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Services\Step\" />
+  </ItemGroup>
+
 </Project>

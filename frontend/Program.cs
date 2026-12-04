@@ -1,5 +1,11 @@
 using Solutec.Frontend.Components;
 using Solutec.Frontend.Services;
+using Microsoft.AspNetCore.Components.Authorization;
+using Solutec.Frontend.Auth;
+using Solutec.Frontend.Services.Auth;
+using Solutec.Frontend.Services.Employee;
+using Solutec.Frontend.Services.Item;
+using Solutec.Frontend.Services.Step;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +16,18 @@ builder.Services.AddRazorComponents()
 var gatewayUrl = builder.Configuration["Gateway:BaseUrl"]!;
 builder.Services.AddHttpClient<IAuthService, HttpAuthService>(c =>
     c.BaseAddress = new Uri(gatewayUrl));
-
+    // Employees (Users page), same base address as the auth service
+    builder.Services.AddHttpClient<IEmployeeService, HttpEmployeeService>(c =>
+        c.BaseAddress = new Uri(gatewayUrl));
+    builder.Services.AddHttpClient<IItemService, HttpItemService>(c =>
+        c.BaseAddress = new Uri(gatewayUrl));
+    builder.Services.AddHttpClient<IStepService, HttpStepService>(c =>
+        c.BaseAddress = new Uri(gatewayUrl));
+builder.Services.AddScoped<SimpleAuthProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SimpleAuthProvider>());
+builder.Services.AddAuthorizationCore();
+builder.Services.AddHttpClient<IPaymentService, HttpPaymentService>(client =>
+    client.BaseAddress = new Uri(builder.Configuration["PaymentApi:BaseUrl"] ?? "http://localhost:5068/"));
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -25,6 +42,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()
+    .AllowAnonymous();
 
 app.Run();

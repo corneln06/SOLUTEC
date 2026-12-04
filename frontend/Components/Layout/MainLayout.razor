@@ -1,16 +1,20 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<header class="topbar">
-    <a href="" class="brand">SOLUTEC</a>
-    <nav>
-        <NavLink href="login">Log in</NavLink>
-        <NavLink href="register" class="btn btn-small">Sign up</NavLink>
-    </nav>
-</header>
+<div class="app">
+    <Sidebar />
 
-<main class="content">
-    @Body
-</main>
+    <div class="main">
+        <header class="topbar">
+            <h1><SectionOutlet SectionName="page-title" /></h1>
+            <button class="bell" title="Notifications">
+                <span class="icon icon-bell"></span>
+                <span class="badge">3</span>
+            </button>
+        </header>
+
+        @Body
+    </div>
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

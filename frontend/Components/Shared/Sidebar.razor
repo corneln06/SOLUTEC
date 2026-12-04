@@ -1,0 +1,74 @@
+@inject SimpleAuthProvider AuthProvider
+@inject NavigationManager Nav
+
+<aside class="sidebar">
+    <div class="logo">
+        <div class="logo-mark">S</div>
+        <div>
+            <div class="logo-name">SOLUTEC</div>
+            <div class="logo-sub">Project management</div>
+        </div>
+    </div>
+
+    <nav class="nav">
+        @foreach (var item in navItems)
+        {
+            <AuthorizeView Roles="@item.Roles">
+                <NavLink href="@item.Href">
+                    <span class="icon @item.IconClass"></span>
+                    @item.Label
+                </NavLink>
+            </AuthorizeView>
+        }
+    </nav>
+
+    <AuthorizeView>
+        <Authorized>
+            <div class="user">
+                <div class="avatar">@Initials(context.User.Identity?.Name)</div>
+                <div class="user-info">
+                    <div class="user-name">@context.User.Identity?.Name</div>
+                    <div class="user-role">@RoleLabel(context.User)</div>
+                </div>
+                <button class="logout" title="Log out" @onclick="Logout">
+                    <span class="icon icon-logout"></span>
+                </button>
+            </div>
+        </Authorized>
+    </AuthorizeView>
+</aside>
+
+@code {
+    private record NavItem(string Href, string Label, string IconClass, string? Roles);
+
+    private readonly List<NavItem> navItems = new()
+    {
+        new("dashboard", "Dashboard", "icon-dashboard", null),
+        new("workflows", "Workflows", "icon-workflows", "ADMIN"),
+        new("payments", "Payments", "icon-payments", "ADMIN"),
+        new("users", "Users", "icon-users", "ADMIN")
+    };
+
+    private async Task Logout()
+    {
+        await AuthProvider.LogoutAsync();
+        Nav.NavigateTo("login");
+    }
+
+    private static string RoleLabel(System.Security.Claims.ClaimsPrincipal user) =>
+        user.IsInRole("ADMIN") ? "Administrator"
+        : user.IsInRole("WORKSHOP") ? "Workshop"
+        : user.IsInRole("SURVEYOR") ? "Surveyor"
+        : "User";
+
+    private static string Initials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "?";
+
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 1
+            ? parts[0][..1].ToUpper()
+            : $"{parts[0][0]}{parts[^1][0]}".ToUpper();
+    }
+}

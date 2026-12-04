@@ -1,0 +1,26 @@
+<div class="step">
+    <span class="number">@Number</span>
+    <span class="name">@Name</span>
+    <RoleBadge Role="@Role" />
+
+    @if (ShowReorder)
+    {
+        <div class="reorder">
+            <button class="arrow" title="Move up" disabled="@IsFirst" @onclick="OnMoveUp">▲</button>
+            <button class="arrow" title="Move down" disabled="@IsLast" @onclick="OnMoveDown">▼</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Number { get; set; }
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Role { get; set; } = "";
+    [Parameter] public bool IsFirst { get; set; }
+    [Parameter] public bool IsLast { get; set; }
+
+    // Arrows are only shown while editing the workflow
+    [Parameter] public bool ShowReorder { get; set; }
+    [Parameter] public EventCallback OnMoveUp { get; set; }
+    [Parameter] public EventCallback OnMoveDown { get; set; }
+}

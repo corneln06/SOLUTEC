@@ -1,0 +1,298 @@
+@page "/workflows"
+@using Solutec.Frontend.Models.Step
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Item
+@using Solutec.Frontend.Services.Step
+@* @attribute [Authorize(Roles = "ADMIN")] *@
+@inject IItemService ItemService
+@inject IStepService StepService
+
+<PageTitle>Workflows</PageTitle>
+
+<SectionContent SectionName="page-title">Workflows</SectionContent>
+
+<section class="page">
+    <div class="toolbar">
+        <p class="intro">
+            Each item type has a fixed list of steps. Every item of that type in a project
+            goes through these steps in order, and each step is done by one role.
+        </p>
+        <button class="new-type" @onclick="OpenNewItemModal">+ New Item Type</button>
+    </div>
+
+    <div class="panels">
+        <div class="list-card">
+            <div class="list-header">
+                <span>Item types</span>
+                <CountBadge Text="@(items?.Count.ToString() ?? "0")" />
+            </div>
+            @foreach (var item in items ?? new())
+            {
+                <ItemTypeListItem Name="@item.Name"
+                                  StepCount="TotalSteps(item)"
+                                  IsSelected="item.Id == selected?.Id"
+                                  OnSelect="() => Select(item)" />
+            }
+        </div>
+
+        @if (selected is null)
+        {
+            <div class="detail-card">
+                <p>@(items is null ? "Loading..." : pageError ?? "No item types yet.")</p>
+            </div>
+        }
+        else
+        {
+            var groups = GetGroups(selected);
+
+            <div class="detail-card">
+                <div class="detail-header">
+                    <div class="title-row">
+                        <h2>@selected.Name</h2>
+                        <CountBadge Text="@StepCountText(TotalSteps(selected))" />
+                        <CountBadge Text="@StageCountText(groups.Count)" />
+                    </div>
+                    <div class="detail-actions">
+                        @if (isEditing)
+                        {
+                            <button class="btn" disabled="@savingOrder" @onclick="RestoreOrder">Restore</button>
+                            <button class="btn btn-primary" disabled="@savingOrder" @onclick="FinishReorder">
+                                @(savingOrder ? "Saving..." : "Done")
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn" @onclick="StartReorder">Reorder</button>
+                            <button class="btn" @onclick="OpenEditItemModal">Edit</button>
+                            <button class="btn btn-danger" @onclick="OpenDeleteModal">Delete</button>
+                        }
+                    </div>
+                </div>
+
+                <div class="stages">
+                    @foreach (var group in groups)
+                    {
+                        <WorkflowStage Number="group.Number"
+                                       Stage="@group.Stage.ToString()"
+                                       StepCount="group.Steps.Count"
+                                       NextStage="@group.NextStage?.ToString()">
+                            @for (int i = 0; i < group.Steps.Count; i++)
+                            {
+                                var step = group.Steps[i];
+                                <WorkflowStepRow Number="group.Offset + i + 1"
+                                                 Name="@step.Title"
+                                                 Role="@step.RoleAssigned.ToString()"
+                                                 IsFirst="i == 0"
+                                                 IsLast="i == group.Steps.Count - 1"
+                                                 ShowReorder="isEditing"
+                                                 OnMoveUp="() => Move(step, -1)"
+                                                 OnMoveDown="() => Move(step, 1)" />
+                            }
+                        </WorkflowStage>
+                    }
+                </div>
+
+                <p class="note">
+                    <span class="note-icon">i</span>
+                    Changing a workflow only affects new projects. Items already added to a project keep the steps they were created with.
+                </p>
+            </div>
+        }
+    </div>
+</section>
+
+<ItemFormModal IsOpen="dialogOpen"
+               Item="editing"
+               StartWithDelete="deleting"
+               OnSuccess="HandleSuccessAsync"
+               OnClose="CloseItemModal" />
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+    private long? currentUserId;
+    
+    // variables for reordering
+    private bool isEditing;
+    private List<StepDto>? orderBeforeReorder;
+    
+    // selected item
+    private ItemDto? selected;
+    private record StageGroup(int Number, StageStatus Stage, List<StepDto> Steps, int Offset, StageStatus? NextStage);
+    
+    // variables management for the modal
+    private bool dialogOpen;
+    private ItemDto? editing;
+    private bool deleting;
+    
+    // variables management in the modal
+    private List<ItemDto>? items;
+    private string? pageError;
+    private string? notice;
+    
+    private bool savingOrder;
+    
+    // Functions to load data when opening app
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        if (long.TryParse(user.FindFirst("Id")?.Value, out var id))
+            currentUserId = id;
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            items = await ItemService.GetAllTemplatesAsync();
+            pageError = null;
+        }
+        catch (ApiException ex)
+        {
+            pageError = ex.Message;
+            items = new();
+        }
+        selected = items.FirstOrDefault(i => i.Id == selected?.Id) ?? items.FirstOrDefault();
+    }
+    
+    // Navigate between items
+    
+    private void Select(ItemDto item)
+    {
+        if (isEditing)
+            RestoreOrder();
+
+        orderBeforeReorder = null;
+        selected = item;
+        isEditing = false;
+    }
+    
+    // Functions to manage modals
+
+    private void OpenNewItemModal()
+    {
+        dialogOpen = true;
+        deleting = false;
+        editing = null;
+    }
+    
+    private void OpenEditItemModal()
+    {
+        dialogOpen = true;
+        deleting = false;
+        editing = selected;
+    }
+    
+    private void OpenDeleteModal()
+    {
+        dialogOpen = true;
+        deleting = true;
+        editing = selected;
+    }
+    
+    private void CloseItemModal()
+    {
+        dialogOpen = false;
+        deleting = false;
+        editing = null;
+    }
+    
+    private async Task HandleSuccessAsync(string message)
+    {
+        notice = message;
+        CloseItemModal();
+        await LoadAsync();
+    }
+    
+    // Helper functions
+    
+    private static string StepCountText(int count) => count == 1 ? "1 step" : $"{count} steps";
+
+    private static string StageCountText(int count) => count == 1 ? "1 stage" : $"{count} stages";
+    
+    private static int TotalSteps(ItemDto item) => item.ItemWorkflow?.Count ?? 0;
+
+    private static List<StageGroup> GetGroups(ItemDto item)
+    {
+        var nonEmpty = Enum.GetValues<StageStatus>()
+            .Select(stage => (Stage: stage, Steps: (item.ItemWorkflow ?? new()).Where(s => s.Stage == stage).ToList()))
+            .Where(g => g.Steps.Count > 0)
+            .ToList();
+
+        var groups = new List<StageGroup>();
+        var offset = 0;
+        for (int i = 0; i < nonEmpty.Count; i++)
+        {
+            StageStatus? next = i < nonEmpty.Count - 1 ? nonEmpty[i + 1].Stage : null;
+            groups.Add(new StageGroup(i + 1, nonEmpty[i].Stage, nonEmpty[i].Steps, offset, next));
+            offset += nonEmpty[i].Steps.Count;
+        }
+        return groups;
+    }
+    
+    // Reordering functions
+    
+    private void Move(StepDto step, int direction)
+    {
+        if (selected?.ItemWorkflow is null) return;
+        var all = selected.ItemWorkflow;
+
+        var sameStage = all.Where(s => s.Stage == step.Stage).ToList();
+        var target = sameStage.IndexOf(step) + direction;
+        if (target < 0 || target >= sameStage.Count)
+            return;
+
+        var a = all.IndexOf(step);
+        var b = all.IndexOf(sameStage[target]);
+        (all[a], all[b]) = (all[b], all[a]);
+    }
+
+    private void StartReorder()
+    {
+        if (selected?.ItemWorkflow is null) return;
+        orderBeforeReorder = selected.ItemWorkflow.ToList();
+        isEditing = true;
+    }
+
+    private void RestoreOrder()
+    {
+        if (selected?.ItemWorkflow is null || orderBeforeReorder is null) return;
+        selected.ItemWorkflow.Clear();
+        selected.ItemWorkflow.AddRange(orderBeforeReorder);
+        isEditing = false;
+    }
+
+    private async Task FinishReorder()
+    {
+        if (selected?.ItemWorkflow is null) return;
+
+        savingOrder = true;
+        try
+        {
+            var request = new CreateItemDto(
+                selected.Name,
+                selected.DateAdded,
+                selected.ItemWorkflow.Select(s => s.Id).ToList(),
+                selected.IsTemplate);
+                
+
+            await ItemService.UpdateAsync(selected.Id, request);
+
+            orderBeforeReorder = null;
+            isEditing = false;
+            pageError = null;
+            notice = $"The order of {selected.Name} was saved.";
+        }
+        catch (ApiException ex)
+        {
+            // Keep the reorder mode open so the user can try again or restore
+            pageError = ex.Message;
+        }
+        finally
+        {
+            savingOrder = false;
+        }
+    }
+    
+}
