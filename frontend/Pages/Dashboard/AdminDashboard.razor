@@ -1,6 +1,10 @@
 @page "/dashboard"
 @attribute [Authorize(Roles = "ADMIN")]
 @using Solutec.Frontend.Models.Location
+@using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Project
+@inject IProjectService ProjectService
 @inject ILocationService LocationService
 
 <PageTitle>Dashboard</PageTitle>
@@ -38,16 +42,18 @@
                 <span class="column-count">2</span>
             </div>
 
-            <ProjectCard Client="Mette Andersen"
-                         Zone="North"
-                         Deadline="new DateOnly(2026, 11, 24)"
-                         ItemsDone="0" ItemsTotal="4"
-                         IsOverdue="true" />
+            @foreach (var project in (projects ?? new()).Where(p => p.Status == StageStatus.PLANNING_AND_BUDGET))
+            {
+                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
-            <ProjectCard Client="Jonas Holm"
-                         Zone="South"
-                         Deadline="new DateOnly(2026, 12, 15)"
-                         ItemsDone="0" ItemsTotal="3" />
+                <ProjectCard Client="@project.Name"
+                             Zone="@project.Location"
+                             Deadline="@project.ProjectDeadline"
+                             ItemsDone="0" ItemsTotal="4"
+                             IsOverdue="isOverdue" />
+
+            }
+            
         </div>
 
         <div class="column">
@@ -57,26 +63,17 @@
                 <span class="column-count">4</span>
             </div>
 
-            <ProjectCard Client="Lena Kraft"
-                         Zone="West"
-                         Deadline="new DateOnly(2026, 11, 26)"
-                         ItemsDone="2" ItemsTotal="5"
-                         IsOverdue="true" />
+            @foreach (var project in (projects ?? new()).Where(p => p.Status == StageStatus.BUILDING))
+            {
+                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
-            <ProjectCard Client="Carlos Moreno"
-                         Zone="Centre"
-                         Deadline="new DateOnly(2026, 12, 3)"
-                         ItemsDone="1" ItemsTotal="6" />
+                <ProjectCard Client="@project.Name"
+                             Zone="@project.Location"
+                             Deadline="@project.ProjectDeadline"
+                             ItemsDone="0" ItemsTotal="4"
+                             IsOverdue="isOverdue" />
 
-            <ProjectCard Client="Sofie Berg"
-                         Zone="Centre"
-                         Deadline="new DateOnly(2026, 12, 5)"
-                         ItemsDone="3" ItemsTotal="8" />
-
-            <ProjectCard Client="Nordic Build ApS"
-                         Zone="East"
-                         Deadline="new DateOnly(2026, 12, 19)"
-                         ItemsDone="1" ItemsTotal="10" />
+            }
         </div>
 
         <div class="column">
@@ -86,15 +83,17 @@
                 <span class="column-count">2</span>
             </div>
 
-            <ProjectCard Client="Peter Lund"
-                         Zone="South"
-                         Deadline="new DateOnly(2026, 12, 1)"
-                         ItemsDone="5" ItemsTotal="6" />
+            @foreach (var project in (projects ?? new()).Where(p => p.Status == StageStatus.INSTALL))
+            {
+                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
-            <ProjectCard Client="Maria Ilie"
-                         Zone="North"
-                         Deadline="new DateOnly(2026, 12, 10)"
-                         ItemsDone="4" ItemsTotal="4" />
+                <ProjectCard Client="@project.Name"
+                             Zone="@project.Location"
+                             Deadline="@project.ProjectDeadline"
+                             ItemsDone="0" ItemsTotal="4"
+                             IsOverdue="isOverdue" />
+
+            }
         </div>
 
         <div class="column">
@@ -104,10 +103,17 @@
                 <span class="column-count">1</span>
             </div>
 
-            <ProjectCard Client="Henrik Dahl"
-                         Zone="West"
-                         Deadline="new DateOnly(2026, 11, 20)"
-                         ItemsDone="6" ItemsTotal="6" />
+            @foreach (var project in (projects ?? new()).Where(p => p.Status == StageStatus.CLOSURE))
+            {
+                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
+
+                <ProjectCard Client="@project.Name"
+                             Zone="@project.Location"
+                             Deadline="@project.ProjectDeadline"
+                             ItemsDone="0" ItemsTotal="4"
+                             IsOverdue="isOverdue" />
+
+            }
         </div>
 
         <div class="column">
@@ -117,10 +123,17 @@
                 <span class="column-count">1</span>
             </div>
 
-            <ProjectCard Client="Ida Kjær"
-                         Zone="East"
-                         Deadline="new DateOnly(2026, 11, 14)"
-                         ItemsDone="4" ItemsTotal="4" />
+            @foreach (var project in (projects ?? new()).Where(p => p.Status == StageStatus.AFTERSERVICE))
+            {
+                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
+
+                <ProjectCard Client="@project.Name"
+                             Zone="@project.Location"
+                             Deadline="@project.ProjectDeadline"
+                             ItemsDone="0" ItemsTotal="4"
+                             IsOverdue="isOverdue" />
+
+            }
         </div>
 
         <div class="column column-completed">
@@ -130,15 +143,17 @@
                 <span class="column-count">2</span>
             </div>
 
-            <ProjectCard Client="Tomas Nyberg"
-                         Zone="Centre"
-                         Deadline="new DateOnly(2026, 10, 28)"
-                         ItemsDone="3" ItemsTotal="3" />
+            @foreach (var project in (projects ?? new()).Where(p => p.IsCompleted))
+            {
+                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
-            <ProjectCard Client="Anna Svensson"
-                         Zone="West"
-                         Deadline="new DateOnly(2026, 11, 5)"
-                         ItemsDone="5" ItemsTotal="5" />
+                <ProjectCard Client="@project.Name"
+                             Zone="@project.Location"
+                             Deadline="@project.ProjectDeadline"
+                             ItemsDone="0" ItemsTotal="4"
+                             IsOverdue="false" />
+
+            }
         </div>
     </div>
 
@@ -166,6 +181,7 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadLocationsAsync();
+        await LoadProjectsAsync();
     }
 
     private async Task LoadLocationsAsync()
@@ -225,4 +241,24 @@
             modalError = ex.Message;
         }
     }
-}}
+    
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+    private long? currentUserId;
+    
+    private List<ProjectDto>? projects;
+    private string? pageError;
+    
+    private async Task LoadProjectsAsync()
+    {
+        try
+        {
+            projects = await ProjectService.GetAllAsync();
+            pageError = null;
+        }
+        catch (ApiException ex)
+        {
+            pageError = ex.Message;
+            projects = new();
+        }
+    }
+}
