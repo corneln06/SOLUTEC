@@ -1,6 +1,7 @@
 package dk.via.solutec.Service.Item;
 
 import dk.via.solutec.DTOs.Item.CreateItemDto;
+import dk.via.solutec.DTOs.Item.UpdateItemDto;
 import dk.via.solutec.Model.Item;
 import dk.via.solutec.Model.Project.StageStatus;
 import dk.via.solutec.Model.Role;
@@ -164,7 +165,7 @@ class ItemServiceImplTest {
         when(itemRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(stepRepository.findById(1L)).thenReturn(Optional.of(step(1L, "Build", StageStatus.BUILDING)));
 
-        Item updated = itemService.updateItem(1L, new CreateItemDto("Solar panel", null, List.of(1L)));
+        Item updated = itemService.updateItem(1L, new UpdateItemDto("Solar panel", null, List.of(1L)));
 
         assertSame(oldDate, updated.getDateAdded());
     }
@@ -177,7 +178,7 @@ class ItemServiceImplTest {
         when(itemRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(stepRepository.findById(2L)).thenReturn(Optional.of(fresh));
 
-        Item updated = itemService.updateItem(1L, new CreateItemDto("Wind turbine", null, List.of(2L)));
+        Item updated = itemService.updateItem(1L, new UpdateItemDto("Wind turbine", null, List.of(2L)));
 
         assertEquals("Wind turbine", updated.getName());
         assertEquals(List.of(fresh), updated.getItemWorkflow());
