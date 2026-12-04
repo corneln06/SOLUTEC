@@ -3,8 +3,11 @@ package dk.via.solutec.Model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Cascade;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 @Entity
 @Table(name = "project_items")
@@ -25,4 +28,10 @@ public class ProjectItem {
     private Item item;
 
     private Integer amount;
+
+    // workflow inside of a project
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "project_item_id")
+    @OrderColumn(name = "step_order")
+    private List<ProjectStep> steps = new ArrayList<>();
 }
