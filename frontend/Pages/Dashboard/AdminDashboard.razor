@@ -50,13 +50,12 @@
 
             @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
             {
-                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
                 
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="isOverdue" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
 
             }
             
@@ -71,13 +70,12 @@
 
             @foreach (var project in ByStage(StageStatus.BUILDING))
             {
-                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
                 
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="isOverdue" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
 
             }
         </div>
@@ -91,13 +89,12 @@
 
             @foreach (var project in ByStage(StageStatus.INSTALL))
             {
-                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="isOverdue" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
 
             }
         </div>
@@ -111,13 +108,12 @@
 
             @foreach (var project in ByStage(StageStatus.CLOSURE))
             {
-                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="isOverdue" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
 
             }
         </div>
@@ -131,13 +127,12 @@
 
             @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
             {
-                var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="isOverdue" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
 
             }
         </div>
@@ -286,4 +281,9 @@
         FilteredProjects.Where(p => p.Stage == stage);
 
     private int CountByStage(StageStatus stage) => ByStage(stage).Count();
+
+    private bool isOverdue(DateOnly deadline)
+    {
+        return deadline < DateOnly.FromDateTime(DateTime.Today);
+    }
 }
