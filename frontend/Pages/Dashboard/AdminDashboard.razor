@@ -28,7 +28,7 @@
             <span class="icon icon-sort"></span>
             Sorted by deadline
         </button>
-        <span class="project-count">@((projects ?? new()).Count(p => p.StepsDone != p.StepsTotal)) active projects</span>
+        <span class="project-count">@FilteredProjects.Count() active projects</span>
         <div class="toolbar-actions">
             <button class="new-zone" @onclick="AddZone">Add/Edit Zone</button>
             <button class="new-project">+ New Project</button>
