@@ -138,3 +138,16 @@
     background: #e8f5e9;
     color: #2e7d32;
 }
+.zone-select {
+    cursor: pointer;
+}
+
+.zone-select select {
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    outline: none;
+    padding-right: 4px;
+}

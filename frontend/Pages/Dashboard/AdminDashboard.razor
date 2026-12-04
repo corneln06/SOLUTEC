@@ -13,11 +13,17 @@
 
 <section class="page">
     <div class="toolbar">
-        <button class="tool-btn">
+        <label class="tool-btn zone-select">
             <span class="icon icon-filter"></span>
-            Zone: All zones
-            <span class="icon icon-chevron"></span>
-        </button>
+            Zone:
+            <select @bind="selectedZone">
+                <option value="">All zones</option>
+                @foreach (var location in locations)
+                {
+                    <option value="@location.LocationName">@location.LocationName</option>
+                }
+            </select>
+        </label>
         <button class="tool-btn tool-btn-active">
             <span class="icon icon-sort"></span>
             Sorted by deadline
@@ -39,10 +45,10 @@
             <div class="column-header">
                 <span class="dot dot-planning"></span>
                 <span class="column-title">Planning &amp; budget</span>
-                <span class="column-count">@((projects ?? new()).Count(p => p.Stage == StageStatus.PLANNING_AND_BUDGET && !isCompleted(p.StepsDone, p.StepsTotal)))</span>
+                <span class="column-count">@CountByStage(StageStatus.PLANNING_AND_BUDGET)</span>
             </div>
 
-            @foreach (var project in (projects ?? new()).Where(p => p.Stage == StageStatus.PLANNING_AND_BUDGET && !isCompleted(p.StepsDone, p.StepsTotal)))
+            @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
             {
                 var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
                 
@@ -60,10 +66,10 @@
             <div class="column-header">
                 <span class="dot dot-building"></span>
                 <span class="column-title">Building</span>
-                <span class="column-count">@((projects ?? new()).Count(p => p.Stage == StageStatus.BUILDING && !isCompleted(p.StepsDone, p.StepsTotal)))</span>
+                <span class="column-count">@CountByStage(StageStatus.BUILDING)</span>
             </div>
 
-            @foreach (var project in (projects ?? new()).Where(p => p.Stage == StageStatus.BUILDING && !isCompleted(p.StepsDone, p.StepsTotal)))
+            @foreach (var project in ByStage(StageStatus.BUILDING))
             {
                 var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
                 
@@ -80,10 +86,10 @@
             <div class="column-header">
                 <span class="dot dot-install"></span>
                 <span class="column-title">Install</span>
-                <span class="column-count">@((projects ?? new()).Count(p => p.Stage == StageStatus.INSTALL && !isCompleted(p.StepsDone, p.StepsTotal)))</span>
+                <span class="column-count">@CountByStage(StageStatus.INSTALL)</span>
             </div>
 
-            @foreach (var project in (projects ?? new()).Where(p => p.Stage == StageStatus.INSTALL && !isCompleted(p.StepsDone, p.StepsTotal)))
+            @foreach (var project in ByStage(StageStatus.INSTALL))
             {
                 var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
@@ -100,10 +106,10 @@
             <div class="column-header">
                 <span class="dot dot-closure"></span>
                 <span class="column-title">Closure</span>
-                <span class="column-count">@((projects ?? new()).Count(p => p.Stage == StageStatus.CLOSURE && !isCompleted(p.StepsDone, p.StepsTotal)))</span>
+                <span class="column-count">@CountByStage(StageStatus.CLOSURE)</span>
             </div>
 
-            @foreach (var project in (projects ?? new()).Where(p => p.Stage == StageStatus.CLOSURE && !isCompleted(p.StepsDone, p.StepsTotal)))
+            @foreach (var project in ByStage(StageStatus.CLOSURE))
             {
                 var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
@@ -120,10 +126,10 @@
             <div class="column-header">
                 <span class="dot dot-afterservice"></span>
                 <span class="column-title">Afterservice</span>
-                <span class="column-count">@((projects ?? new()).Count(p => p.Stage == StageStatus.AFTERSERVICE && !isCompleted(p.StepsDone, p.StepsTotal)))</span>
+                <span class="column-count">@CountByStage(StageStatus.AFTERSERVICE)</span>
             </div>
 
-            @foreach (var project in (projects ?? new()).Where(p => p.Stage == StageStatus.AFTERSERVICE && !isCompleted(p.StepsDone, p.StepsTotal)))
+            @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
             {
                 var isOverdue = project.ProjectDeadline < DateOnly.FromDateTime(DateTime.Today);
 
@@ -143,7 +149,7 @@
                 <span class="column-count">@((projects ?? new()).Count(p => p.StepsDone == p.StepsTotal))</span>
             </div>
 
-            @foreach (var project in (projects ?? new()).Where(p => p.StepsDone == p.StepsTotal))
+            @foreach (var project in FilteredProjectsCompleted)
             {
                 
                 <ProjectCard Client="@project.Name"
@@ -265,4 +271,19 @@
     {
         return totalSteps == stepsDone;
     }
+    
+    private string selectedZone = "";
+
+    private IEnumerable<ProjectDto> FilteredProjects =>
+        (projects ?? new()).Where(p => (selectedZone == ""
+                                       || p.Location?.LocationName == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal)) ;
+    
+    private IEnumerable<ProjectDto> FilteredProjectsCompleted =>
+        (projects ?? new()).Where(p => (selectedZone == ""
+                                        || p.Location?.LocationName == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal)) ;
+
+    private IEnumerable<ProjectDto> ByStage(StageStatus stage) =>
+        FilteredProjects.Where(p => p.Stage == stage);
+
+    private int CountByStage(StageStatus stage) => ByStage(stage).Count();
 }
