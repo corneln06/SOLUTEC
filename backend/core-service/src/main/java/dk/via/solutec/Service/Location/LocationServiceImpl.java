@@ -35,7 +35,7 @@ public class LocationServiceImpl implements LocationService{
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A location with this name already exists");
         }
 
-        Location location = new Location(name, request.areaCovered());
+        Location location = new Location(name);
         return locationRepository.save(location);
     }
 
@@ -69,12 +69,11 @@ public class LocationServiceImpl implements LocationService{
         }
 
         if (newName.equals(existing.getLocation())) {
-            existing.setAreaCovered(request.areaCovered());
             locationRepository.save(existing);
         } else {
             locationRepository.delete(existing);
             locationRepository.flush();
-            locationRepository.save(new Location(newName, request.areaCovered()));
+            locationRepository.save(new Location(newName));
         }
     }
 }

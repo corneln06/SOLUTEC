@@ -32,16 +32,6 @@
                     <ValidationMessage For="() => form.LocationName" />
                 </div>
 
-                <div class="field">
-                    <label for="areas-covered">Areas covered (optional)</label>
-                    <input id="areas-covered"
-                           class="field-input"
-                           placeholder="e.g. Gedved, Tvingstrup"
-                           @bind="form.AreaCovered"
-                           @bind:event="oninput" />
-                    <ValidationMessage For="() => form.AreaCovered" />
-                </div>
-
                 <div class="preview-label">Preview on project cards</div>
                 <span class="chip">
                     <svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>
@@ -75,10 +65,6 @@
                             <svg class="pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <div class="item-text">
                                 <div class="item-name">@location.LocationName</div>
-                                @if (!string.IsNullOrWhiteSpace(location.AreaCovered))
-                                {
-                                    <div class="item-areas">@location.AreaCovered</div>
-                                }
                             </div>
                             <span class="item-count">@ProjectsLabel(location.ProjectCount)</span>
                         </div>
@@ -147,8 +133,7 @@
             var term = search.Trim();
             if (term.Length == 0) return OtherLocations;
             return OtherLocations.Where(l =>
-                l.LocationName.Contains(term, StringComparison.OrdinalIgnoreCase)
-                || (l.AreaCovered?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
+                l.LocationName.Contains(term, StringComparison.OrdinalIgnoreCase));
         }
     }
 
@@ -163,7 +148,6 @@
                 : new LocationForm
                 {
                     LocationName = Location.LocationName,
-                    AreaCovered = Location.AreaCovered
                 };
             search = "";
             loadedLocation = Location;
@@ -182,8 +166,7 @@
         if (Duplicate is not null) return;
 
         var dto = new LocationDto(
-            TrimmedName,
-            string.IsNullOrWhiteSpace(form.AreaCovered) ? null : form.AreaCovered.Trim());
+            TrimmedName);
 
         await OnSave.InvokeAsync(dto);
     }

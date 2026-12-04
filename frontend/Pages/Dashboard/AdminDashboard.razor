@@ -206,14 +206,14 @@
             if (editingLocation is null)
             {
                 await LocationService.AddAsync(
-                    new CreateLocationRequest(location.LocationName, location.AreaCovered));
+                    new CreateLocationRequest(location.LocationName));
                 successMessage = $"Location {location.LocationName} was created.";
             }
             else
             {
                 await LocationService.UpdateAsync(
                     editingLocation.LocationName,
-                    new UpdateLocationRequest(location.LocationName, location.AreaCovered));
+                    new UpdateLocationRequest(location.LocationName));
                 successMessage = $"Location {location.LocationName} was updated.";
             }
 
