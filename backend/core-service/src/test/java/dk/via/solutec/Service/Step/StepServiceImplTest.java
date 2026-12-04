@@ -1,6 +1,7 @@
 package dk.via.solutec.Service.Step;
 
 import dk.via.solutec.DTOs.Step.CreateStepDto;
+import dk.via.solutec.DTOs.Step.UpdateStepDto;
 import dk.via.solutec.Model.Project.StageStatus;
 import dk.via.solutec.Model.Provider;
 import dk.via.solutec.Model.Role;
@@ -41,6 +42,9 @@ class StepServiceImplTest {
 
     private CreateStepDto request(String title, String description, StageStatus stage, Boolean isCompleted) {
         return new CreateStepDto(title, description, stage, isCompleted, Role.WORKSHOP, null, List.of(), null);
+    }
+    private UpdateStepDto updateRequest(String title, String description, Boolean isCompleted) {
+        return new UpdateStepDto(title, description, isCompleted, Role.WORKSHOP, null, List.of(), null);
     }
 
     private Step step(Long id, String title) {
@@ -146,7 +150,7 @@ class StepServiceImplTest {
         when(stepRepository.findById(1L)).thenReturn(Optional.of(existing));
         saveReturnsWhatItGets();
         Provider provider = new Provider("SolarParts");
-        CreateStepDto request = new CreateStepDto("Install panels", "On the roof", StageStatus.INSTALL, true,
+        UpdateStepDto request = new UpdateStepDto("Install panels", "On the roof", true,
                 Role.SURVEYOR, null, List.of(), provider);
 
         Step updated = stepService.updateStep(1L, request);
@@ -172,7 +176,7 @@ class StepServiceImplTest {
     @DisplayName("STP_S13 Exceptions: updating an unknown step gives 404")
     void updateStep_unknown_returnsNotFound() {
         when(stepRepository.findById(99L)).thenReturn(Optional.empty());
-        CreateStepDto request = request("Order panels", "Order from provider", StageStatus.BUILDING, false);
+        UpdateStepDto request = updateRequest("Order panels", "Order from provider", false);
 
         assertEquals(HttpStatus.NOT_FOUND, statusOf(() -> stepService.updateStep(99L, request)));
     }

@@ -42,7 +42,11 @@ public class Item {
         this.name = name;
         this.dateAdded = dateAdded;
         setItemWorkflow(itemWorkflow);
-        this.isTemplate = isTemplate;
+        this.isTemplate = isTemplate != null ? isTemplate : false;
+    }
+
+    public Item(String name, Date dateAdded, List<Step> itemWorkflow) {
+        this(name, dateAdded, itemWorkflow, false);
     }
 
     public void setItemWorkflow(List<Step> steps) {

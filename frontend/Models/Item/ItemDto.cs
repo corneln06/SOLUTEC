@@ -36,3 +36,8 @@ public record CreateItemDto(
     [Required, MinLength(1)] List<long> ItemWorkflow,
     bool IsTemplate
 );
+
+public record UpdateItemDto(
+    string Name,
+    [Required, MinLength(1)] List<long> ItemWorkflow
+);

@@ -1,9 +1,8 @@
 package dk.via.solutec.Controller;
 
 import dk.via.solutec.DTOs.Item.CreateItemDto;
-import dk.via.solutec.DTOs.Item.ItemDto;
+import dk.via.solutec.DTOs.Item.UpdateItemDto;
 import dk.via.solutec.Model.Item;
-import dk.via.solutec.Model.Project.StageStatus;
 import dk.via.solutec.Service.Item.ItemService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -47,7 +46,7 @@ public class ItemController {
 
   @Operation(summary = "Update an item")
   @PutMapping("/{id}")
-  public Item update(@PathVariable Long id, @RequestBody CreateItemDto request) {
+  public Item update(@PathVariable Long id, @RequestBody UpdateItemDto request) {
     return itemService.updateItem(id, request);
   }
 

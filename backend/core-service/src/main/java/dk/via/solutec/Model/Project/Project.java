@@ -25,6 +25,7 @@ public class Project {
     private String name;
     private String phone;
     private String email;
+    private String address;
 
     @ManyToOne
     @JoinColumn(name = "location_name")
@@ -37,16 +38,15 @@ public class Project {
     private Date projectDeadline;
 
     private Boolean isAfterSale;
-    // private Long paymentPlanId; // to be integrated when Marcus create the PaymentPlan class
+    private Long paymentPlanId; // to be integrated when Marcus create the PaymentPlan class
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "project_id")
     private List<ProjectItem> items = new ArrayList<>();
 
-    // to be integrated when Marcus create the PaymentPlan class
-//    @ManyToOne
-//    @JoinColumn(name = "payment_plan_id")
-//    private PaymentPlan paymentPlan;
+   // @ManyToOne
+   // @JoinColumn(name = "payment_plan_id")
+   // private PaymentPlan paymentPlan;
 
     @Setter(AccessLevel.NONE)
     @Enumerated(EnumType.STRING)

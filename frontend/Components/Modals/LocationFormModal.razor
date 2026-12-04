@@ -1,0 +1,175 @@
+@using Solutec.Frontend.Models.Location
+
+<Modal IsOpen="IsOpen"
+       Title="@(IsEditing ? "Edit location" : "Add location")"
+       Subtitle="Group nearby projects so site trips can be planned together."
+       IsEdit="IsEditing"
+       Model="form"
+       PrimaryText="@(IsEditing ? "Save changes" : "Add location")"
+       PrimaryDisabled="@(Duplicate is not null)"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Width="780px">
+    <ChildContent>
+        <div class="location-layout">
+            <div class="location-form">
+                <div class="section-label">@(IsEditing ? "Edit location" : "New location")</div>
+                @if (IsEditing)
+                {
+                    <button type="button" class="back-to-new" @onclick="OnAddNew">+ Add a new location instead</button>
+                }
+                <div class="field">
+                    <label for="location-name">Location name</label>
+                    <input id="location-name"
+                           class="field-input @(Duplicate is not null ? "field-input-error" : "")"
+                           placeholder="e.g. Northwest"
+                           @bind="form.LocationName"
+                           @bind:event="oninput" />
+                    @if (Duplicate is not null)
+                    {
+                        <div class="field-error">A location with this name already exists.</div>
+                    }
+                    <ValidationMessage For="() => form.LocationName" />
+                </div>
+
+                <div class="preview-label">Preview on project cards</div>
+                <span class="chip">
+                    <svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    @(TrimmedName.Length == 0 ? "Location name" : TrimmedName)
+                </span>
+
+                @if (Error is not null)
+                {
+                    <p class="modal-alert">@Error</p>
+                }
+            </div>
+
+            <div class="location-list">
+                <div class="section-label">
+                    Already added
+                    <span class="count-badge">@OtherLocations.Count</span>
+                </div>
+
+                <div class="search">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input placeholder="Search locations" @bind="search" @bind:event="oninput" />
+                </div>
+
+                <div class="items">
+                    @foreach (var location in FilteredLocations)
+                    {
+                        var isDuplicate = Duplicate is not null && location == Duplicate;
+
+                        <div class="item item-clickable @(isDuplicate ? "item-duplicate" : "")"
+                             @onclick="() => OnEditExisting.InvokeAsync(location)">
+                            <svg class="pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                            <div class="item-text">
+                                <div class="item-name">@location.LocationName</div>
+                            </div>
+                            <span class="item-count">@ProjectsLabel(location.ProjectCount)</span>
+                        </div>
+                    }
+
+                    @if (ShowNewPreview)
+                    {
+                        <div class="item item-new">
+                            <span class="plus">+</span>
+                            <div class="item-text">
+                                <div class="item-name">@TrimmedName</div>
+                                <div class="item-areas">New · will be added</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (Duplicate is not null)
+                {
+                    <button type="button" class="duplicate-warning" @onclick="EditDuplicate">
+                        <svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>
+                        "@Duplicate.LocationName" already exists. Edit it instead?
+                    </button>
+                }
+            </div>
+        </div>
+    </ChildContent>
+    <FooterStart>
+        <span class="footer-hint">Names are not case-sensitive: "north" and "North" count as the same.</span>
+    </FooterStart>
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public LocationDto? Location { get; set; }
+    [Parameter] public List<LocationDto> ExistingLocations { get; set; } = new();
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<LocationDto> OnSave { get; set; }
+    [Parameter] public EventCallback<LocationDto> OnEditExisting { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnAddNew { get; set; }
+
+    private LocationForm form = new();
+    private string search = "";
+    private bool wasOpen;
+    private LocationDto? loadedLocation;
+
+    private bool IsEditing => Location is not null;
+
+    private string TrimmedName => (form.LocationName ?? "").Trim();
+
+    private List<LocationDto> OtherLocations => ExistingLocations
+        .Where(l => Location is null
+                    || !string.Equals(l.LocationName, Location.LocationName, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    private LocationDto? Duplicate => TrimmedName.Length == 0
+        ? null
+        : OtherLocations.FirstOrDefault(l =>
+            string.Equals(l.LocationName.Trim(), TrimmedName, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<LocationDto> FilteredLocations
+    {
+        get
+        {
+            var term = search.Trim();
+            if (term.Length == 0) return OtherLocations;
+            return OtherLocations.Where(l =>
+                l.LocationName.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private bool ShowNewPreview => !IsEditing && TrimmedName.Length > 0 && Duplicate is null;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && (!wasOpen || !ReferenceEquals(Location, loadedLocation)))
+        {
+            form = Location is null
+                ? new LocationForm()
+                : new LocationForm
+                {
+                    LocationName = Location.LocationName,
+                };
+            search = "";
+            loadedLocation = Location;
+        }
+        wasOpen = IsOpen;
+    }
+
+    private async Task EditDuplicate()
+    {
+        if (Duplicate is not null)
+            await OnEditExisting.InvokeAsync(Duplicate);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Duplicate is not null) return;
+
+        var dto = new LocationDto(
+            TrimmedName);
+
+        await OnSave.InvokeAsync(dto);
+    }
+
+    private static string ProjectsLabel(int count) => count == 1 ? "1 project" : $"{count} projects";
+}

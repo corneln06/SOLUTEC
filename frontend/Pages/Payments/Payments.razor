@@ -171,14 +171,14 @@
         </div>
     </div>
 
-    <InstallmentModal IsOpen="modalOpen"
-                      Installment="editingInstallment"
-                      PaymentPlanId="@(selected?.PaymentPlanId ?? 0)"
-                      ProjectName="@selected?.ProjectName"
-                      Number="ModalNumber"
-                      Error="@modalError"
-                      OnSave="SaveInstallmentAsync"
-                      OnClose="CloseModal" />
+    <InstallmentFormModal IsOpen="modalOpen"
+                          Installment="editingInstallment"
+                          PaymentPlanId="@(selected?.PaymentPlanId ?? 0)"
+                          ProjectName="@selected?.ProjectName"
+                          Number="ModalNumber"
+                          Error="@modalError"
+                          OnSave="SaveInstallmentAsync"
+                          OnClose="CloseModal" />
 </div>
 
 @code {

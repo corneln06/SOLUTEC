@@ -1,6 +1,7 @@
 package dk.via.solutec.Controller;
 
 import dk.via.solutec.DTOs.Step.CreateStepDto;
+import dk.via.solutec.DTOs.Step.UpdateStepDto;
 import dk.via.solutec.Model.Step;
 import dk.via.solutec.Service.Step.StepService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,7 +46,7 @@ public class StepController {
 
   @Operation(summary = "Update an step")
   @PutMapping("/{id}")
-  public Step update(@PathVariable Long id, @RequestBody CreateStepDto request) {
+  public Step update(@PathVariable Long id, @RequestBody UpdateStepDto request) {
     return stepService.updateStep(id, request);
   }
 

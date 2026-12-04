@@ -15,4 +15,8 @@ public record CreateItemDto(@NotBlank String name, @NotNull @JsonFormat(pattern 
     public CreateItemDto {
         if (isTemplate == null) isTemplate = false;
     }
+
+    public CreateItemDto(String name, Date dateAdded, List<Long> itemWorkflow) {
+        this(name, dateAdded, itemWorkflow, false);
+    }
 }
