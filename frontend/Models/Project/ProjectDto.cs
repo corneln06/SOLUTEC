@@ -13,7 +13,6 @@ public record ProjectDto(
     [property: JsonConverter(typeof(DdMmYyyyDateConverter))] DateOnly ProjectDeadline,
     bool ProjectIsAfterSale,
     StageStatus Stage,
-    bool IsCompleted,
     List<ProjectItemDto>? Items
 )
 {
