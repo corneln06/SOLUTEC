@@ -1,176 +1,137 @@
-@using Solutec.Frontend.Models
-@using Solutec.Frontend.Models.Employee
-@using Solutec.Frontend.Services
-@inject IEmployeeService EmployeeService
-
-<Modal IsOpen="IsOpen && !confirmingDelete"
-       Title="@(IsEditing ? "Edit user" : "New user")"
-       Subtitle="@(IsEditing ? "Change the username, password or role." : "The employee will log in with this username and password.")"
-IsEdit="IsEditing"
+@using Solutec.Frontend.Models.Installments
+<Modal IsOpen="IsOpen"
+       Title="@(IsEditing ? "Edit installment" : "New installment")"
+       Subtitle="@($"{ProjectName} · installment #{Number}")"
+       IsEdit="IsEditing"
        Model="form"
+       PrimaryText="@(IsEditing ? "Save" : "Add")"
        OnSubmit="SaveAsync"
        OnClose="OnClose"
-       Busy="busy"
        Width="440px">
     <ChildContent>
         <div class="form-field">
-            <label for="userName">Username</label>
-            <InputText id="userName" @bind-Value="form.UserName" />
-            <ValidationMessage For="() => form.UserName" />
-        </div>
-
-        <div class="form-field">
-            <label for="password">Password</label>
-            <InputText id="password" type="password" @bind-Value="form.Password"
-                       placeholder="@(IsEditing ? "Leave empty to keep the current password" : "At least 8 characters")" />
-            @if (passwordError is not null)
-            {
-                <div class="validation-message">@passwordError</div>
-            }
-        </div>
-
-        <div class="form-field">
-            <label for="role">Role</label>
-            <InputSelect id="role" @bind-Value="form.Role" disabled="@IsSelf">
-                <option value="">Select a role</option>
-                @foreach (var (value, name) in RoleNames)
+            <label for="method">Payment method</label>
+            <InputSelect id="method" @bind-Value="form.Method">
+                @foreach (var method in Methods)
                 {
-                    <option value="@value">@name</option>
+                    <option value="@method">@method</option>
                 }
             </InputSelect>
-            <ValidationMessage For="() => form.Role" />
-            @if (IsSelf)
-            {
-                <div class="field-hint">You cannot change your own role.</div>
-            }
+            <ValidationMessage For="() => form.Method" />
         </div>
 
-        @if (formError is not null)
+        <div class="form-row">
+            <div class="form-field">
+                <label for="amount">Amount (€)</label>
+                <InputNumber id="amount" @bind-Value="form.Amount" />
+                <ValidationMessage For="() => form.Amount" />
+            </div>
+            <div class="form-field">
+                <label for="interest">Interest amount (optional)</label>
+                <InputNumber id="interest" @bind-Value="form.InterestAmount" />
+                <ValidationMessage For="() => form.InterestAmount" />
+            </div>
+        </div>
+
+        <div class="form-field">
+            <label for="dueDate">Due date</label>
+            <InputDate id="dueDate" @bind-Value="form.DueDate" />
+            <ValidationMessage For="() => form.DueDate" />
+        </div>
+
+        @if (IsEditing)
         {
-            <p class="modal-alert">@formError</p>
+            <div class="form-field">
+                <label class="checkbox-label">
+                    <InputCheckbox @bind-Value="form.IsPaid" />
+                    Paid
+                </label>
+            </div>
+
+            @if (form.IsPaid)
+            {
+                <div class="form-field">
+                    <label for="paidDate">Payment date</label>
+                    <InputDate id="paidDate" @bind-Value="form.PaidDate" />
+                    @if (paidDateError is not null)
+                    {
+                        <div class="validation-message">@paidDateError</div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <p class="modal-info">
+                Saved as Unpaid with no paid date. Installments left and the outstanding amount update automatically.
+            </p>
+        }
+
+        @if (Error is not null)
+        {
+            <p class="modal-alert">@Error</p>
         }
     </ChildContent>
-    <FooterStart>
-        @if (IsEditing && !IsSelf)
-        {
-            <button type="button" class="modal-btn modal-btn-danger-outline" @onclick="StartDelete">Delete user</button>
-        }
-    </FooterStart>
-</Modal>
-
-<Modal IsOpen="IsOpen && confirmingDelete"
-       Title="Delete user"
-       PrimaryText="Yes, delete"
-       CancelText="No, go back"
-       BusyText="Deleting..."
-       Danger="true"
-       OnSubmit="DeleteAsync"
-       OnClose="() => confirmingDelete = false"
-       Busy="busy"
-       Width="440px">
-    <p>Are you sure you want to delete <strong>@Employee?.UserName</strong>? They will no longer be able to log in.</p>
-    @if (formError is not null)
-    {
-        <p class="modal-alert">@formError</p>
-    }
 </Modal>
 
 @code {
     [Parameter] public bool IsOpen { get; set; }
-    [Parameter] public EmployeeDto? Employee { get; set; }
-    [Parameter] public long? CurrentUserId { get; set; }
-    [Parameter] public EventCallback<string> OnSuccess { get; set; }
+    [Parameter] public InstallmentDto? Installment { get; set; }
+    [Parameter] public long PaymentPlanId { get; set; }
+    [Parameter] public string? ProjectName { get; set; }
+    [Parameter] public int Number { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<InstallmentDto> OnSave { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private static readonly Dictionary<string, string> RoleNames = new()
-    {
-        ["ADMIN"] = "Administrator",
-        ["SURVEYOR"] = "Surveyor",
-        ["WORKSHOP"] = "Workshop employee"
-    };
+    private static readonly string[] Methods = { "Bank transfer", "Card", "Cash" };
 
-    private EmployeeForm form = new();
-    private bool confirmingDelete;
-    private string? formError;
-    private string? passwordError;
-    private bool busy;
+    private InstallmentForm form = new();
+    private string? paidDateError;
     private bool wasOpen;
 
-    private bool IsEditing => Employee is not null;
-    private bool IsSelf => Employee is not null && Employee.Id == CurrentUserId;
+    private bool IsEditing => Installment is not null;
 
     protected override void OnParametersSet()
     {
         if (IsOpen && !wasOpen)
         {
-            form = Employee is null
-                ? new EmployeeForm()
-                : new EmployeeForm { UserName = Employee.UserName, Role = Employee.Role };
-            confirmingDelete = false;
-            formError = null;
-            passwordError = null;
+            form = Installment is null
+                ? new InstallmentForm()
+                : new InstallmentForm
+                {
+                    Method = Installment.Method,
+                    Amount = Installment.Amount,
+                    InterestAmount = Installment.InterestAmount,
+                    DueDate = Installment.DueDate,
+                    IsPaid = Installment.IsPaid,
+                    PaidDate = Installment.PaidDate
+                };
+            paidDateError = null;
         }
         wasOpen = IsOpen;
     }
 
     private async Task SaveAsync()
     {
-        formError = null;
-        passwordError = null;
+        paidDateError = null;
 
-        bool passwordGiven = form.Password.Length > 0;
-        if ((!IsEditing || passwordGiven) && form.Password.Length < 8)
+        if (form.IsPaid && form.PaidDate is null)
         {
-            passwordError = "Password must be at least 8 characters.";
+            paidDateError = "Payment date is required for paid installments.";
             return;
         }
 
-        busy = true;
-        try
-        {
-            var request = new EmployeeRequest(form.UserName.Trim(), passwordGiven ? form.Password : null, form.Role);
-            if (IsEditing)
-                await EmployeeService.UpdateAsync(Employee!.Id, request);
-            else
-                await EmployeeService.AddAsync(request);
+        var dto = new InstallmentDto(
+            Installment?.Id ?? 0,
+            PaymentPlanId,
+            form.Method,
+            form.IsPaid,
+            form.Amount!.Value,
+            form.InterestAmount ?? 0,
+            form.DueDate!.Value,
+            form.IsPaid ? form.PaidDate : null);
 
-            await OnSuccess.InvokeAsync(IsEditing
-                ? $"User {request.UserName} was updated."
-                : $"User {request.UserName} was created.");
-        }
-        catch (ApiException ex)
-        {
-            formError = ex.Message;
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private void StartDelete()
-    {
-        formError = null;
-        confirmingDelete = true;
-    }
-
-    private async Task DeleteAsync()
-    {
-        if (Employee is null) return;
-        formError = null;
-        busy = true;
-        try
-        {
-            await EmployeeService.DeleteAsync(Employee.Id);
-            await OnSuccess.InvokeAsync($"User {Employee.UserName} was deleted.");
-        }
-        catch (ApiException ex)
-        {
-            formError = ex.Message;
-        }
-        finally
-        {
-            busy = false;
-        }
+        await OnSave.InvokeAsync(dto);
     }
 }

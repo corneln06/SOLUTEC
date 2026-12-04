@@ -1,6 +1,7 @@
 package dk.via.solutec.Service.Location;
 
 import dk.via.solutec.DTOs.Location.CreateLocationDto;
+import dk.via.solutec.DTOs.Location.UpdateLocationDto;
 import dk.via.solutec.Model.Location;
 import dk.via.solutec.Repository.LocationRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,16 +24,19 @@ public class LocationServiceImpl implements LocationService{
 
     @Override
     public Location addLocation(CreateLocationDto request) {
-        if (isBlank(request.location())) {
+        String name = request.location() == null ? "" : request.location().trim();
+        if (name.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Location name is required");
         }
 
-        if (locationRepository.existsByLocation(request.location())){
+        boolean exists = locationRepository.findAll().stream()
+            .anyMatch(l -> l.getLocation().equalsIgnoreCase(name));
+        if (exists) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A location with this name already exists");
         }
-        Location location = new Location(request.location());
-        return locationRepository.save(location);
 
+        Location location = new Location(name);
+        return locationRepository.save(location);
     }
 
     @Override
@@ -45,5 +49,31 @@ public class LocationServiceImpl implements LocationService{
 
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+    public void updateLocation(String currentName, UpdateLocationDto request) {
+        Location existing = locationRepository.findAll().stream()
+            .filter(l -> l.getLocation().equalsIgnoreCase(currentName))
+            .findFirst()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Location not found"));
+
+        String newName = request.location() == null ? "" : request.location().trim();
+        if (newName.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Location name is required");
+        }
+
+        boolean nameTaken = locationRepository.findAll().stream()
+            .anyMatch(l -> l.getLocation().equalsIgnoreCase(newName)
+                && !l.getLocation().equals(existing.getLocation()));
+        if (nameTaken) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A location with this name already exists");
+        }
+
+        if (newName.equals(existing.getLocation())) {
+            locationRepository.save(existing);
+        } else {
+            locationRepository.delete(existing);
+            locationRepository.flush();
+            locationRepository.save(new Location(newName));
+        }
     }
 }

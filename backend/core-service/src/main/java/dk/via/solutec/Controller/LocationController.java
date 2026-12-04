@@ -2,6 +2,7 @@ package dk.via.solutec.Controller;
 
 import dk.via.solutec.DTOs.Location.CreateLocationDto;
 import dk.via.solutec.DTOs.Location.LocationDto;
+import dk.via.solutec.DTOs.Location.UpdateLocationDto;
 import dk.via.solutec.Model.Location;
 import dk.via.solutec.Service.Location.LocationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,6 +45,12 @@ public class LocationController {
     @DeleteMapping("/{location}")
     public ResponseEntity<Void> delete(@PathVariable String location) {
         locationService.deleteLocation(location);
+        return ResponseEntity.noContent().build();
+    }
+    @Operation(summary = "Update a location")
+    @PutMapping("/{location}")
+    public ResponseEntity<Void> update(@PathVariable String location, @RequestBody UpdateLocationDto request) {
+        locationService.updateLocation(location, request);
         return ResponseEntity.noContent().build();
     }
 }

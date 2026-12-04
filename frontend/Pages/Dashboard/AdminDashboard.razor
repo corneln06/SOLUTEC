@@ -1,6 +1,7 @@
 @page "/dashboard"
-@using Microsoft.AspNetCore.Authorization
 @attribute [Authorize(Roles = "ADMIN")]
+@using Solutec.Frontend.Models.Location
+@inject ILocationService LocationService
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -19,13 +20,17 @@
         </button>
         <span class="project-count">10 active projects</span>
         <div class="toolbar-actions">
-            <button class="new-zone">+ New Zone</button>
+            <button class="new-zone" @onclick="AddZone">Add/Edit Zone</button>
             <button class="new-project">+ New Project</button>
         </div>
     </div>
 
+    @if (successMessage is not null)
+    {
+        <div class="page-success">@successMessage</div>
+    }
+
     <div class="board">
-        <!-- Planning & budget -->
         <div class="column">
             <div class="column-header">
                 <span class="dot dot-planning"></span>
@@ -33,21 +38,18 @@
                 <span class="column-count">2</span>
             </div>
 
-            <ProjectCard
-                         Client="Mette Andersen"
+            <ProjectCard Client="Mette Andersen"
                          Zone="North"
                          Deadline="new DateOnly(2026, 11, 24)"
                          ItemsDone="0" ItemsTotal="4"
                          IsOverdue="true" />
 
-            <ProjectCard 
-                         Client="Jonas Holm"
+            <ProjectCard Client="Jonas Holm"
                          Zone="South"
                          Deadline="new DateOnly(2026, 12, 15)"
                          ItemsDone="0" ItemsTotal="3" />
         </div>
 
-        <!-- Building -->
         <div class="column">
             <div class="column-header">
                 <span class="dot dot-building"></span>
@@ -55,33 +57,28 @@
                 <span class="column-count">4</span>
             </div>
 
-            <ProjectCard
-                         Client="Lena Kraft"
+            <ProjectCard Client="Lena Kraft"
                          Zone="West"
                          Deadline="new DateOnly(2026, 11, 26)"
                          ItemsDone="2" ItemsTotal="5"
                          IsOverdue="true" />
 
-            <ProjectCard 
-                         Client="Carlos Moreno"
+            <ProjectCard Client="Carlos Moreno"
                          Zone="Centre"
                          Deadline="new DateOnly(2026, 12, 3)"
                          ItemsDone="1" ItemsTotal="6" />
 
-            <ProjectCard 
-                         Client="Sofie Berg"
+            <ProjectCard Client="Sofie Berg"
                          Zone="Centre"
                          Deadline="new DateOnly(2026, 12, 5)"
                          ItemsDone="3" ItemsTotal="8" />
 
-            <ProjectCard 
-                         Client="Nordic Build ApS"
+            <ProjectCard Client="Nordic Build ApS"
                          Zone="East"
                          Deadline="new DateOnly(2026, 12, 19)"
                          ItemsDone="1" ItemsTotal="10" />
         </div>
 
-        <!-- Install -->
         <div class="column">
             <div class="column-header">
                 <span class="dot dot-install"></span>
@@ -89,20 +86,17 @@
                 <span class="column-count">2</span>
             </div>
 
-            <ProjectCard 
-                         Client="Peter Lund"
+            <ProjectCard Client="Peter Lund"
                          Zone="South"
                          Deadline="new DateOnly(2026, 12, 1)"
                          ItemsDone="5" ItemsTotal="6" />
 
-            <ProjectCard 
-                         Client="Maria Ilie"
+            <ProjectCard Client="Maria Ilie"
                          Zone="North"
                          Deadline="new DateOnly(2026, 12, 10)"
                          ItemsDone="4" ItemsTotal="4" />
         </div>
 
-        <!-- Closure -->
         <div class="column">
             <div class="column-header">
                 <span class="dot dot-closure"></span>
@@ -110,14 +104,12 @@
                 <span class="column-count">1</span>
             </div>
 
-            <ProjectCard 
-                         Client="Henrik Dahl"
+            <ProjectCard Client="Henrik Dahl"
                          Zone="West"
                          Deadline="new DateOnly(2026, 11, 20)"
                          ItemsDone="6" ItemsTotal="6" />
         </div>
 
-        <!-- Afterservice -->
         <div class="column">
             <div class="column-header">
                 <span class="dot dot-afterservice"></span>
@@ -125,14 +117,12 @@
                 <span class="column-count">1</span>
             </div>
 
-            <ProjectCard 
-                         Client="Ida Kjær"
+            <ProjectCard Client="Ida Kjær"
                          Zone="East"
                          Deadline="new DateOnly(2026, 11, 14)"
                          ItemsDone="4" ItemsTotal="4" />
         </div>
 
-        <!-- Completed -->
         <div class="column column-completed">
             <div class="column-header">
                 <span class="dot dot-completed"></span>
@@ -140,17 +130,99 @@
                 <span class="column-count">2</span>
             </div>
 
-            <ProjectCard
-                         Client="Tomas Nyberg"
+            <ProjectCard Client="Tomas Nyberg"
                          Zone="Centre"
                          Deadline="new DateOnly(2026, 10, 28)"
                          ItemsDone="3" ItemsTotal="3" />
 
-            <ProjectCard 
-                         Client="Anna Svensson"
+            <ProjectCard Client="Anna Svensson"
                          Zone="West"
                          Deadline="new DateOnly(2026, 11, 5)"
                          ItemsDone="5" ItemsTotal="5" />
         </div>
     </div>
+
+    <LocationFormModal IsOpen="modalOpen"
+                       Location="editingLocation"
+                       ExistingLocations="locations"
+                       Error="@modalError"
+                       OnSave="SaveLocationAsync"
+                       OnEditExisting="EditZone"
+                       OnAddNew="AddZone"
+                       OnClose="CloseModal" />
+    @if (successMessage is not null)
+    {
+        <div class="page-success">@successMessage</div>
+    }
 </section>
+
+@code {
+    private List<LocationDto> locations = new();
+    private bool modalOpen;
+    private LocationDto? editingLocation;
+    private string? modalError;
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLocationsAsync();
+    }
+
+    private async Task LoadLocationsAsync()
+    {
+        try
+        {
+            locations = await LocationService.GetAllAsync();
+        }
+        catch (ApiException)
+        {
+            locations = new();
+        }
+    }
+
+    private void AddZone()
+    {
+        editingLocation = null;
+        modalError = null;
+        successMessage = null;
+        modalOpen = true;
+    }
+
+    private void EditZone(LocationDto location)
+    {
+        editingLocation = location;
+        modalError = null;
+        successMessage = null;
+        modalOpen = true;
+    }
+
+    private void CloseModal() => modalOpen = false;
+
+    private async Task SaveLocationAsync(LocationDto location)
+    {
+        modalError = null;
+        try
+        {
+            if (editingLocation is null)
+            {
+                await LocationService.AddAsync(
+                    new CreateLocationRequest(location.LocationName));
+                successMessage = $"Location {location.LocationName} was created.";
+            }
+            else
+            {
+                await LocationService.UpdateAsync(
+                    editingLocation.LocationName,
+                    new UpdateLocationRequest(location.LocationName));
+                successMessage = $"Location {location.LocationName} was updated.";
+            }
+
+            modalOpen = false;
+            await LoadLocationsAsync();
+        }
+        catch (ApiException ex)
+        {
+            modalError = ex.Message;
+        }
+    }
+}}

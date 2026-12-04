@@ -16,6 +16,11 @@ builder.Services.AddRazorComponents()
 var gatewayUrl = builder.Configuration["Gateway:BaseUrl"]!;
 builder.Services.AddHttpClient<IAuthService, HttpAuthService>(c =>
     c.BaseAddress = new Uri(gatewayUrl));
+builder.Services.AddHttpClient<ILocationService, HttpLocationService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Gateway:BaseUrl"]!);
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
     // Employees (Users page), same base address as the auth service
     builder.Services.AddHttpClient<IEmployeeService, HttpEmployeeService>(c =>
         c.BaseAddress = new Uri(gatewayUrl));
