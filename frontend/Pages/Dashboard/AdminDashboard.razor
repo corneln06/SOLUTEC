@@ -20,8 +20,7 @@
         <span class="project-count">10 active projects</span>
         <div class="toolbar-actions">
             <button class="new-zone">+ New Zone</button>
-            <button class="new-project">+ New Project</button>
-        </div>
+<button class="new-project" @onclick="() => projectModalOpen = true">+ New Project</button>        </div>
     </div>
 
     <div class="board">
@@ -154,3 +153,24 @@
         </div>
     </div>
 </section>
+@if (successMessage is not null)
+{
+    <p class="project-success">@successMessage</p>
+}
+
+<ProjectFormModal IsOpen="projectModalOpen"
+                  Zones="zones"
+                  OnSuccess="ProjectCreated"
+                  OnClose="() => projectModalOpen = false" />
+
+@code {
+    private bool projectModalOpen;
+    private string? successMessage;
+    private List<string> zones = new() { "North", "South", "East", "West", "Centre" };
+
+    private void ProjectCreated(string message)
+    {
+        successMessage = message;
+        projectModalOpen = false;
+    }
+}

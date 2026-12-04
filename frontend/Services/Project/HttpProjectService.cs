@@ -1,0 +1,61 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Solutec.Frontend.Models.Project;
+
+namespace Solutec.Frontend.Services.Project;
+
+public class HttpProjectService : IProjectService
+{
+    private const string Url = "api/v1/projects";
+    private readonly HttpClient http;
+
+    public HttpProjectService(HttpClient http)
+    {
+        this.http = http;
+    }
+
+    public async Task AddAsync(CreateProjectRequest request)
+    {
+        var response = await SendAsync(() => http.PostAsJsonAsync(Url, request));
+        await EnsureSuccessAsync(response);
+    }
+
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode) return;
+        string body = await response.Content.ReadAsStringAsync();
+        throw new ApiException(ReadErrorMessage(body) ?? "Something went wrong. Try again later.");
+    }
+
+    private static string? ReadErrorMessage(string body)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+            foreach (var name in new[] { "message", "detail" })
+            {
+                if (doc.RootElement.TryGetProperty(name, out var value)
+                    && value.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(value.GetString()))
+                    return value.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+        }
+        return null;
+    }
+
+    private static async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> request)
+    {
+        try
+        {
+            return await request();
+        }
+        catch (HttpRequestException)
+        {
+            throw new ApiException("Can't reach the server. Try again in a moment.");
+        }
+    }
+}
