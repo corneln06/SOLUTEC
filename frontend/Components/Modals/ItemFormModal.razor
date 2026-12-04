@@ -273,9 +273,10 @@
             var name = form.Name.Trim();
             var date = IsEditing ? Item!.DateAdded : DateTime.Now.ToString("dd-MM-yyyy");
             var request = new CreateItemDto(name, date, stepIds, true);
+            var updateRequest = new UpdateItemDto(name, stepIds);
 
             if (IsEditing)
-                await ItemService.UpdateAsync(Item!.Id, request);
+                await ItemService.UpdateAsync(Item!.Id, updateRequest);
             else
                 await ItemService.AddAsync(request);
 

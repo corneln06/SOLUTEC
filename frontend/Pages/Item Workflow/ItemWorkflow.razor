@@ -270,14 +270,12 @@
         savingOrder = true;
         try
         {
-            var request = new CreateItemDto(
+            var updateRequest = new UpdateItemDto(
                 selected.Name,
-                selected.DateAdded,
-                selected.ItemWorkflow.Select(s => s.Id).ToList(),
-                selected.IsTemplate);
+                selected.ItemWorkflow.Select(s => s.Id).ToList());
                 
 
-            await ItemService.UpdateAsync(selected.Id, request);
+            await ItemService.UpdateAsync(selected.Id, updateRequest);
 
             orderBeforeReorder = null;
             isEditing = false;
