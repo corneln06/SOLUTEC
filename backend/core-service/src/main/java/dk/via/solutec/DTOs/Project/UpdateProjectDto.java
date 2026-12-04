@@ -10,7 +10,7 @@ import java.util.Date;
 public record UpdateProjectDto(
         @NotBlank String name,
         @NotBlank String phone,
-        @NotBlank @Email String email,
+        @Email String email,
         @NotBlank String location,
         @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectStart,
         @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectDeadline,

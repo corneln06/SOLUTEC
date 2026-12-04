@@ -13,4 +13,4 @@ import jakarta.validation.constraints.NotNull;
 import java.util.Date;
 import java.util.List;
 
-public record CreateProjectDto(@NotBlank String name, @NotBlank String phone, @NotBlank @Email String email, @NotNull String location, @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectStart, @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectDeadline, @NotNull Boolean isAfterSale, @NotEmpty List<@Valid CreateProjectItemDto> items){}
+public record CreateProjectDto(@NotBlank String name, @NotBlank String phone,  @Email String email, @NotNull Location location, @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectStart, @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectDeadline, @NotNull Boolean isAfterSale, @NotEmpty List<@Valid CreateProjectItemDto> items){}
