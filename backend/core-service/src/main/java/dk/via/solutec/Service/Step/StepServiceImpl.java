@@ -2,6 +2,7 @@ package dk.via.solutec.Service.Step;
 
 import dk.via.solutec.DTOs.Step.CreateStepDto;
 import dk.via.solutec.DTOs.Step.StepDto;
+import dk.via.solutec.DTOs.Step.UpdateStepDto;
 import dk.via.solutec.Model.Step;
 import dk.via.solutec.Repository.StepRepository;
 import lombok.RequiredArgsConstructor;
@@ -55,13 +56,12 @@ public class StepServiceImpl implements StepService {
     }
 
     @Override
-    public Step updateStep(Long id, CreateStepDto request) {
+    public Step updateStep(Long id, UpdateStepDto request) {
         Step existing = getStepById(id);
 
         existing.setTitle(request.title());
         existing.setDescription(request.description());
         existing.setIsCompleted(request.isCompleted());
-        existing.setStage(request.stage());
         existing.setRoleAssigned(request.roleAssigned());
         existing.setStartDate(request.startDate());
         existing.setArrivingAndEndDates(request.arrivingAndEndDates());

@@ -1,6 +1,7 @@
 package dk.via.solutec.Service.Item;
 
 import dk.via.solutec.DTOs.Item.CreateItemDto;
+import dk.via.solutec.DTOs.Item.UpdateItemDto;
 import dk.via.solutec.Model.Item;
 import dk.via.solutec.Model.Step;
 import dk.via.solutec.Repository.ItemRepository;
@@ -58,7 +59,7 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     @Transactional
-    public Item updateItem(Long id, CreateItemDto request) {
+    public Item updateItem(Long id, UpdateItemDto request) {
         Item existing = getItemById(id);
 
         List<Step> steps = request.itemWorkflow().stream()

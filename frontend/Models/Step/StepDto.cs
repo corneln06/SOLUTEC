@@ -21,3 +21,8 @@ public record CreateStepDto(
     Role RoleAssigned,
     StageStatus Stage
 );
+
+public record UpdateStepDto(
+    string Title,
+    Role RoleAssigned
+);

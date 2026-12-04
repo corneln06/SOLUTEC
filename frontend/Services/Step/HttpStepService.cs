@@ -28,7 +28,7 @@ public class HttpStepService : IStepService
                ?? throw new ApiException("The server did not return the created step.");
     }
 
-    public async Task UpdateAsync(long id, CreateStepDto request)
+    public async Task UpdateAsync(long id, UpdateStepDto request)
     {
         var response = await SendAsync(() => http.PutAsJsonAsync($"{Url}/{id}", request));
         await EnsureSuccessAsync(response);
