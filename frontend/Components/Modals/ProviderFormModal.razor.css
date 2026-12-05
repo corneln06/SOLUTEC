@@ -243,3 +243,29 @@
     font-size: 0.85rem;
     cursor: pointer;
 }
+
+.icon-btn {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    padding: 4px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: #374151;
+    cursor: pointer;
+}
+.icon-btn:hover:not(:disabled) { background: #eef0f3; }
+.icon-btn-delete { color: #9ca3af; }
+.icon-btn-delete:hover { color: #d32f2f; }
+
+.icon {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    background-color: currentColor;
+}
+.icon-trash {
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h18'/><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/><path d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/><path d='M10 11v6'/><path d='M14 11v6'/></svg>") no-repeat center / contain;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h18'/><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/><path d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/><path d='M10 11v6'/><path d='M14 11v6'/></svg>") no-repeat center / contain;
+}

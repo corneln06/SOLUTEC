@@ -66,6 +66,11 @@
                             <div class="item-text">
                                 <div class="item-name">@provider.Provider</div>
                             </div>
+                            <button type="button" class="icon-btn icon-btn-delete" title="Delete provider"
+                                    @onclick="() => OnDelete.InvokeAsync(provider)"
+                                    @onclick:stopPropagation="true">
+                                <span class="icon icon-trash"></span>
+                            </button>
                         </div>
                     }
 
@@ -105,6 +110,7 @@
     [Parameter] public EventCallback<ProviderDto> OnEditExisting { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback OnAddNew { get; set; }
+    [Parameter] public EventCallback<ProviderDto> OnDelete { get; set; }
 
     private ProviderForm form = new();
     private string search = "";

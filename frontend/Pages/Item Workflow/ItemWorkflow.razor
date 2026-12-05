@@ -118,6 +118,7 @@
                    OnSave="SaveProviderAsync"
                    OnEditExisting="EditProvider"
                    OnAddNew="AddProvider"
+                   OnDelete="DeleteProviderAsync"
                    OnClose="CloseModal" />
 
 @code {
@@ -364,6 +365,25 @@
             }
 
             dialogOpenProvider = false;
+            await LoadProviderAsync();
+        }
+        catch (ApiException ex)
+        {
+            modalError = ex.Message;
+        }
+    }
+    
+    private async Task DeleteProviderAsync(ProviderDto provider)
+    {
+        modalError = null;
+        try
+        {
+            await ProviderService.DeleteAsync(provider.Provider);
+            successMessage = $"Provider {provider.Provider} was deleted.";
+
+            if (editingProvider?.Provider == provider.Provider)
+                editingProvider = null;
+
             await LoadProviderAsync();
         }
         catch (ApiException ex)
