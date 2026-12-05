@@ -1,11 +1,14 @@
 @page "/dashboard"
-@attribute [Authorize(Roles = "ADMIN")]
+@* @attribute [Authorize(Roles = "ADMIN")] *@
+@using System.Security.Claims
 @using Solutec.Frontend.Models.Location
 @using Solutec.Frontend.Models.Project
 @using Solutec.Frontend.Models.Workflow
 @using Solutec.Frontend.Services.Project
+@using Solutec.Frontend.Services.Step
 @inject IProjectService ProjectService
 @inject ILocationService LocationService
+@inject IStepService StepService
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -28,10 +31,19 @@
             <span class="icon icon-sort"></span>
             Sorted by deadline
         </button>
-        <span class="project-count">@FilteredProjects.Count() active projects</span>
+        <span class="project-count">@FilteredProjects.Count() active projects </span>
         <div class="toolbar-actions">
-            <button class="new-zone" @onclick="AddZone">Add/Edit Zone</button>
-            <button class="new-project">+ New Project</button>
+            @if (!user.IsInRole("ADMIN"))
+            {
+                <button class="new-zone" @onclick="() => onlyRelevant = !onlyRelevant">
+                    @(onlyRelevant ? "Show all stages" : "Show only my stages")
+                </button>
+            }
+            @if (user.IsInRole("ADMIN"))
+            {
+                <button class="new-zone" @onclick="AddZone">Add/Edit Zone</button>
+                <button class="new-project">+ New Project</button>
+            }
         </div>
     </div>
 
@@ -41,117 +53,142 @@
     }
 
     <div class="board">
-        <div class="column">
-            <div class="column-header">
-                <span class="dot dot-planning"></span>
-                <span class="column-title">Planning &amp; budget</span>
-                <span class="column-count">@CountByStage(StageStatus.PLANNING_AND_BUDGET)</span>
-            </div>
-
-            @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
-            {
-                
-                <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
-                             Deadline="@project.ProjectDeadline"
-                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
-
-            }
+        @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.PLANNING_AND_BUDGET)))
+        {
             
-        </div>
+            <div class="column">
+                <div class="column-header">
+                    <span class="dot dot-planning"></span>
+                    <span class="column-title">Planning &amp; budget</span>
+                    <span class="column-count">@CountByStage(StageStatus.PLANNING_AND_BUDGET)</span>
+                </div>
 
-        <div class="column">
-            <div class="column-header">
-                <span class="dot dot-building"></span>
-                <span class="column-title">Building</span>
-                <span class="column-count">@CountByStage(StageStatus.BUILDING)</span>
+                @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
+                {
+
+                    <ProjectCard Client="@project.Name"
+                                 Zone="@project.Location.LocationName"
+                                 Deadline="@project.ProjectDeadline"
+                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
+
+                }
+
             </div>
+        }
+        
+        @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.BUILDING)))
+        {
+            
+            <div class="column">
+                <div class="column-header">
+                    <span class="dot dot-building"></span>
+                    <span class="column-title">Building</span>
+                    <span class="column-count">@CountByStage(StageStatus.BUILDING)</span>
+                </div>
 
-            @foreach (var project in ByStage(StageStatus.BUILDING))
-            {
+                @foreach (var project in ByStage(StageStatus.BUILDING))
+                {
+
+                    <ProjectCard Client="@project.Name"
+                                 Zone="@project.Location.LocationName"
+                                 Deadline="@project.ProjectDeadline"
+                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
+
+                }
                 
-                <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
-                             Deadline="@project.ProjectDeadline"
-                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
-
-            }
-        </div>
-
-        <div class="column">
-            <div class="column-header">
-                <span class="dot dot-install"></span>
-                <span class="column-title">Install</span>
-                <span class="column-count">@CountByStage(StageStatus.INSTALL)</span>
             </div>
+        
+        }
 
-            @foreach (var project in ByStage(StageStatus.INSTALL))
-            {
+        @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.INSTALL)))
+        {
+            
+            <div class="column">
+                <div class="column-header">
+                    <span class="dot dot-install"></span>
+                    <span class="column-title">Install</span>
+                    <span class="column-count">@CountByStage(StageStatus.INSTALL)</span>
+                </div>
 
-                <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
-                             Deadline="@project.ProjectDeadline"
-                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
+                @foreach (var project in ByStage(StageStatus.INSTALL))
+                {
 
-            }
-        </div>
+                    <ProjectCard Client="@project.Name"
+                                 Zone="@project.Location.LocationName"
+                                 Deadline="@project.ProjectDeadline"
+                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
 
-        <div class="column">
-            <div class="column-header">
-                <span class="dot dot-closure"></span>
-                <span class="column-title">Closure</span>
-                <span class="column-count">@CountByStage(StageStatus.CLOSURE)</span>
+                }
             </div>
+            
+        }
+        
+        @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.CLOSURE)))
+        {
+            
+            <div class="column">
+                <div class="column-header">
+                    <span class="dot dot-closure"></span>
+                    <span class="column-title">Closure</span>
+                    <span class="column-count">@CountByStage(StageStatus.CLOSURE)</span>
+                </div>
 
-            @foreach (var project in ByStage(StageStatus.CLOSURE))
-            {
+                @foreach (var project in ByStage(StageStatus.CLOSURE))
+                {
 
-                <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
-                             Deadline="@project.ProjectDeadline"
-                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
+                    <ProjectCard Client="@project.Name"
+                                 Zone="@project.Location.LocationName"
+                                 Deadline="@project.ProjectDeadline"
+                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
 
-            }
-        </div>
-
-        <div class="column">
-            <div class="column-header">
-                <span class="dot dot-afterservice"></span>
-                <span class="column-title">Afterservice</span>
-                <span class="column-count">@CountByStage(StageStatus.AFTERSERVICE)</span>
+                }
             </div>
+            
+        }
+        
+        @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.AFTERSERVICE)))
+        {
+            
+            <div class="column">
+                <div class="column-header">
+                    <span class="dot dot-afterservice"></span>
+                    <span class="column-title">Afterservice</span>
+                    <span class="column-count">@CountByStage(StageStatus.AFTERSERVICE)</span>
+                </div>
 
-            @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
-            {
+                @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
+                {
 
-                <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
-                             Deadline="@project.ProjectDeadline"
-                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
+                    <ProjectCard Client="@project.Name"
+                                 Zone="@project.Location.LocationName"
+                                 Deadline="@project.ProjectDeadline"
+                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
 
-            }
-        </div>
-
+                }
+            </div>
+            
+        }
+        
         <div class="column column-completed">
             <div class="column-header">
                 <span class="dot dot-completed"></span>
                 <span class="column-title">Completed</span>
-                <span class="column-count">@((projects ?? new()).Count(p => p.StepsDone == p.StepsTotal))</span>
+                <span class="column-count">@((FilteredProjectsCompleted).Count(p => p.StepsDone == p.StepsTotal))</span>
             </div>
 
             @foreach (var project in FilteredProjectsCompleted)
             {
-                
+
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="false" />
+                             IsOverdue="false"/>
 
             }
         </div>
@@ -172,6 +209,8 @@
 </section>
 
 @code {
+    private ClaimsPrincipal user = new();
+    
     private List<LocationDto> locations = new();
     private bool modalOpen;
     private LocationDto? editingLocation;
@@ -180,8 +219,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        user = (await AuthState).User;
         await LoadLocationsAsync();
         await LoadProjectsAsync();
+        await LoadPersonalStagesAsync();
     }
 
     private async Task LoadLocationsAsync()
@@ -282,8 +323,25 @@
 
     private int CountByStage(StageStatus stage) => ByStage(stage).Count();
 
-    private bool isOverdue(DateOnly deadline)
+    private bool IsOverdue(DateOnly deadline)
     {
         return deadline < DateOnly.FromDateTime(DateTime.Today);
+    }
+
+    private bool onlyRelevant = true;
+    private bool adminAccess => user.IsInRole("ADMIN") || !onlyRelevant;
+    private List<StageStatus> personalStages = new ();
+
+    private async Task LoadPersonalStagesAsync()
+    {
+        Role role = user.IsInRole("ADMIN") ? Role.ADMIN : user.IsInRole("WORKSHOP") ? Role.WORKSHOP : Role.SURVEYOR;
+        try
+        {
+            personalStages = await StepService.GetStagesWhereRoleIsIncluded(role);
+        }
+        catch (ApiException)
+        {
+            personalStages = new();
+        }
     }
 }
