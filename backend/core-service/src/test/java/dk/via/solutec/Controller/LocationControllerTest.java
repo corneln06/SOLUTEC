@@ -1,5 +1,6 @@
 package dk.via.solutec.Controller;
 
+import dk.via.solutec.DTOs.Location.LocationDto;
 import dk.via.solutec.Model.Location;
 import dk.via.solutec.Service.Location.LocationService;
 import org.junit.jupiter.api.DisplayName;
@@ -44,7 +45,8 @@ class LocationControllerTest {
     @Test
     @DisplayName("LOC_C02 Many: GET returns every location as a DTO")
     void getAll_many_returnsDtos() throws Exception {
-        when(locationService.getAllLocations()).thenReturn(List.of(new Location("Horsens"), new Location("Aarhus")));
+        when(locationService.getAllLocations()).thenReturn(List.of(
+                new LocationDto("Horsens", 0), new LocationDto("Aarhus", 0)));
 
         mockMvc.perform(get("/api/v1/location"))
                 .andExpect(status().isOk())

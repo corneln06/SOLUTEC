@@ -27,9 +27,7 @@ public class LocationController {
     @Operation(summary = "Get all locations")
     @GetMapping
     public List<LocationDto> getAll() {
-        return locationService.getAllLocations().stream()
-                .map(LocationDto::from)
-                .toList();
+        return locationService.getAllLocations();
     }
 
     @Operation(summary = "Create a location")
