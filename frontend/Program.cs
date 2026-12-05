@@ -5,6 +5,7 @@ using Solutec.Frontend.Auth;
 using Solutec.Frontend.Services.Auth;
 using Solutec.Frontend.Services.Employee;
 using Solutec.Frontend.Services.Item;
+using Solutec.Frontend.Services.Project;
 using Solutec.Frontend.Services.Step;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,6 +28,8 @@ builder.Services.AddHttpClient<ILocationService, HttpLocationService>(client =>
     builder.Services.AddHttpClient<IItemService, HttpItemService>(c =>
         c.BaseAddress = new Uri(gatewayUrl));
     builder.Services.AddHttpClient<IStepService, HttpStepService>(c =>
+        c.BaseAddress = new Uri(gatewayUrl));
+    builder.Services.AddHttpClient<IProjectService, HttpProjectService>(c =>
         c.BaseAddress = new Uri(gatewayUrl));
 builder.Services.AddScoped<SimpleAuthProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SimpleAuthProvider>());

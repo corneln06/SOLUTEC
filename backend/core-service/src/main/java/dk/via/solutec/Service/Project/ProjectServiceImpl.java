@@ -4,7 +4,9 @@ import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Model.*;
+import dk.via.solutec.Model.Project.AfterServiceState;
 import dk.via.solutec.Model.Project.Project;
+import dk.via.solutec.Model.Project.StageStatus;
 import dk.via.solutec.Repository.ItemRepository;
 import dk.via.solutec.Repository.LocationRepository;
 import dk.via.solutec.Repository.ProjectRepository;
@@ -14,7 +16,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.beans.Transient;
 import java.util.Date;
 import java.util.List;
 
@@ -51,6 +52,11 @@ public class ProjectServiceImpl implements ProjectService {
         project.setProjectStart(request.projectStart());
         project.setProjectDeadline(request.projectDeadline());
         project.setIsAfterSale(request.isAfterSale());
+
+        if (Boolean.TRUE.equals(project.getIsAfterSale())){
+            project.setState(new AfterServiceState());
+            project.setStage(StageStatus.AFTERSERVICE);
+        }
 
         for(CreateProjectItemDto itemRequest : request.items()) {
             Item item = itemRepository.findById(itemRequest.itemId())
