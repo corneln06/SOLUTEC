@@ -22,7 +22,7 @@
                     <label for="provider-name">Provider name</label>
                     <input id="provider-name"
                            class="field-input @(Duplicate is not null ? "field-input-error" : "")"
-                           placeholder="e.g. SolarParts"
+                           placeholder="e.g. Aluar"
                            @bind="form.ProviderName"
                            @bind:event="oninput" />
                     @if (Duplicate is not null)
@@ -92,7 +92,7 @@
         </div>
     </ChildContent>
     <FooterStart>
-        <span class="footer-hint">Names are not case-sensitive: "solarparts" and "SolarParts" count as the same.</span>
+        <span class="footer-hint">Names are not case-sensitive: "aluar" and "Aluar" count as the same.</span>
     </FooterStart>
 </Modal>
 
