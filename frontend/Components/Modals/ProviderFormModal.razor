@@ -1,0 +1,177 @@
+@using Solutec.Frontend.Models.Provider
+
+<Modal IsOpen="IsOpen"
+       Title="@(IsEditing ? "Edit provider" : "Add provider")"
+       Subtitle="External companies that deliver parts or items for a workflow step."
+       IsEdit="IsEditing"
+       Model="form"
+       PrimaryText="@(IsEditing ? "Save changes" : "Add provider")"
+       PrimaryDisabled="@(Duplicate is not null)"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Width="780px">
+    <ChildContent>
+        <div class="provider-layout">
+            <div class="provider-form">
+                <div class="section-label">@(IsEditing ? "Edit provider" : "New provider")</div>
+                @if (IsEditing)
+                {
+                    <button type="button" class="back-to-new" @onclick="OnAddNew">+ Add a new provider instead</button>
+                }
+                <div class="field">
+                    <label for="provider-name">Provider name</label>
+                    <input id="provider-name"
+                           class="field-input @(Duplicate is not null ? "field-input-error" : "")"
+                           placeholder="e.g. Aluar"
+                           @bind="form.ProviderName"
+                           @bind:event="oninput" />
+                    @if (Duplicate is not null)
+                    {
+                        <div class="field-error">A provider with this name already exists.</div>
+                    }
+                    <ValidationMessage For="() => form.ProviderName" />
+                </div>
+
+                <div class="preview-label">Preview on workflow steps</div>
+                <span class="chip">
+                    <svg viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg>
+                    @(TrimmedName.Length == 0 ? "Provider name" : TrimmedName)
+                </span>
+
+                @if (Error is not null)
+                {
+                    <p class="modal-alert">@Error</p>
+                }
+            </div>
+
+            <div class="provider-list">
+                <div class="section-label">
+                    Already added
+                    <span class="count-badge">@OtherProviders.Count</span>
+                </div>
+
+                <div class="search">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input placeholder="Search providers" @bind="search" @bind:event="oninput" />
+                </div>
+
+                <div class="items">
+                    @foreach (var provider in FilteredProviders)
+                    {
+                        var isDuplicate = Duplicate is not null && provider == Duplicate;
+
+                        <div class="item item-clickable @(isDuplicate ? "item-duplicate" : "")"
+                             @onclick="() => OnEditExisting.InvokeAsync(provider)">
+                            <svg class="pin" viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg>
+                            <div class="item-text">
+                                <div class="item-name">@provider.Provider</div>
+                            </div>
+                            <button type="button" class="icon-btn icon-btn-delete" title="Delete provider"
+                                    @onclick="() => OnDelete.InvokeAsync(provider)"
+                                    @onclick:stopPropagation="true">
+                                <span class="icon icon-trash"></span>
+                            </button>
+                        </div>
+                    }
+
+                    @if (ShowNewPreview)
+                    {
+                        <div class="item item-new">
+                            <span class="plus">+</span>
+                            <div class="item-text">
+                                <div class="item-name">@TrimmedName</div>
+                                <div class="item-areas">New · will be added</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (Duplicate is not null)
+                {
+                    <button type="button" class="duplicate-warning" @onclick="EditDuplicate">
+                        <svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>
+                        "@Duplicate.Provider" already exists. Edit it instead?
+                    </button>
+                }
+            </div>
+        </div>
+    </ChildContent>
+    <FooterStart>
+        <span class="footer-hint">Names are not case-sensitive: "aluar" and "Aluar" count as the same.</span>
+    </FooterStart>
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public ProviderDto? Provider { get; set; }
+    [Parameter] public List<ProviderDto> ExistingProviders { get; set; } = new();
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<ProviderDto> OnSave { get; set; }
+    [Parameter] public EventCallback<ProviderDto> OnEditExisting { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnAddNew { get; set; }
+    [Parameter] public EventCallback<ProviderDto> OnDelete { get; set; }
+
+    private ProviderForm form = new();
+    private string search = "";
+    private bool wasOpen;
+    private ProviderDto? loadedProvider;
+
+    private bool IsEditing => Provider is not null;
+
+    private string TrimmedName => (form.ProviderName ?? "").Trim();
+
+    private List<ProviderDto> OtherProviders => ExistingProviders
+        .Where(p => Provider is null
+                    || !string.Equals(p.Provider, Provider.Provider, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    private ProviderDto? Duplicate => TrimmedName.Length == 0
+        ? null
+        : OtherProviders.FirstOrDefault(p =>
+            string.Equals(p.Provider.Trim(), TrimmedName, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<ProviderDto> FilteredProviders
+    {
+        get
+        {
+            var term = search.Trim();
+            if (term.Length == 0) return OtherProviders;
+            return OtherProviders.Where(p =>
+                p.Provider.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private bool ShowNewPreview => !IsEditing && TrimmedName.Length > 0 && Duplicate is null;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && (!wasOpen || !ReferenceEquals(Provider, loadedProvider)))
+        {
+            form = Provider is null
+                ? new ProviderForm()
+                : new ProviderForm
+                {
+                    ProviderName = Provider.Provider,
+                };
+            search = "";
+            loadedProvider = Provider;
+        }
+        wasOpen = IsOpen;
+    }
+
+    private async Task EditDuplicate()
+    {
+        if (Duplicate is not null)
+            await OnEditExisting.InvokeAsync(Duplicate);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Duplicate is not null) return;
+
+        var dto = new ProviderDto(TrimmedName);
+
+        await OnSave.InvokeAsync(dto);
+    }
+}

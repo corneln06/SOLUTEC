@@ -5,6 +5,7 @@ using Solutec.Frontend.Auth;
 using Solutec.Frontend.Services.Auth;
 using Solutec.Frontend.Services.Employee;
 using Solutec.Frontend.Services.Item;
+using Solutec.Frontend.Services.Provider;
 using Solutec.Frontend.Services.Step;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +18,11 @@ var gatewayUrl = builder.Configuration["Gateway:BaseUrl"]!;
 builder.Services.AddHttpClient<IAuthService, HttpAuthService>(c =>
     c.BaseAddress = new Uri(gatewayUrl));
 builder.Services.AddHttpClient<ILocationService, HttpLocationService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Gateway:BaseUrl"]!);
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddHttpClient<IProviderService, HttpProviderService>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Gateway:BaseUrl"]!);
     client.Timeout = TimeSpan.FromSeconds(10);

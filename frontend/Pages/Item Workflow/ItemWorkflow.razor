@@ -1,11 +1,12 @@
 @page "/workflows"
+@using Solutec.Frontend.Models.Provider
 @using Solutec.Frontend.Models.Step
 @using Solutec.Frontend.Models.Workflow
 @using Solutec.Frontend.Services.Item
-@using Solutec.Frontend.Services.Step
+@using Solutec.Frontend.Services.Provider
 @* @attribute [Authorize(Roles = "ADMIN")] *@
 @inject IItemService ItemService
-@inject IStepService StepService
+@inject IProviderService ProviderService
 
 <PageTitle>Workflows</PageTitle>
 
@@ -17,7 +18,10 @@
             Each item type has a fixed list of steps. Every item of that type in a project
             goes through these steps in order, and each step is done by one role.
         </p>
-        <button class="new-type" @onclick="OpenNewItemModal">+ New Item Type</button>
+        <div class="toolbar-actions">
+            <button class="new-provider" @onclick="AddProvider">Add/Edit Provider</button>
+            <button class="new-type" @onclick="OpenNewItemModal">+ New Item Type</button>
+        </div>
     </div>
 
     <div class="panels">
@@ -107,6 +111,16 @@
                OnSuccess="HandleSuccessAsync"
                OnClose="CloseItemModal" />
 
+<ProviderFormModal IsOpen="dialogOpenProvider"
+                   Provider="editingProvider"
+                   ExistingProviders="providers"
+                   Error="@modalError"
+                   OnSave="SaveProviderAsync"
+                   OnEditExisting="EditProvider"
+                   OnAddNew="AddProvider"
+                   OnDelete="DeleteProviderAsync"
+                   OnClose="CloseModal" />
+
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private long? currentUserId;
@@ -138,10 +152,11 @@
         if (long.TryParse(user.FindFirst("Id")?.Value, out var id))
             currentUserId = id;
 
-        await LoadAsync();
+        await LoadItemsAsync();
+        await LoadProviderAsync();
     }
 
-    private async Task LoadAsync()
+    private async Task LoadItemsAsync()
     {
         try
         {
@@ -202,7 +217,7 @@
     {
         notice = message;
         CloseItemModal();
-        await LoadAsync();
+        await LoadItemsAsync();
     }
     
     // Helper functions
@@ -290,6 +305,90 @@
         finally
         {
             savingOrder = false;
+        }
+    }
+    
+      
+    private List<ProviderDto> providers = new();
+    private bool dialogOpenProvider;
+    private ProviderDto? editingProvider;
+    private string? modalError;
+    private string? successMessage;
+    
+    private async Task LoadProviderAsync()
+    {
+        try
+        {
+            providers = await ProviderService.GetAllAsync();
+        }
+        catch (ApiException)
+        {
+            providers = new();
+        }
+    }
+    
+    private void AddProvider()
+    {
+        editingProvider = null;
+        modalError = null;
+        successMessage = null;
+        dialogOpenProvider = true;
+    }
+
+    private void EditProvider(ProviderDto provider)
+    {
+        editingProvider = provider;
+        modalError = null;
+        successMessage = null;
+        dialogOpenProvider = true;
+    }
+
+    private void CloseModal() => dialogOpenProvider = false;
+
+    private async Task SaveProviderAsync(ProviderDto provider)
+    {
+        modalError = null;
+        try
+        {
+            if (editingProvider is null)
+            {
+                await ProviderService.AddAsync(
+                    new CreateProviderRequest(provider.Provider));
+                successMessage = $"Providern {provider.Provider} was created.";
+            }
+            else
+            {
+                await ProviderService.UpdateAsync(
+                    editingProvider.Provider,
+                    new UpdateProviderRequest(provider.Provider));
+                successMessage = $"Provider {provider.Provider} was updated.";
+            }
+
+            dialogOpenProvider = false;
+            await LoadProviderAsync();
+        }
+        catch (ApiException ex)
+        {
+            modalError = ex.Message;
+        }
+    }
+    
+    private async Task DeleteProviderAsync(ProviderDto provider)
+    {
+        modalError = null;
+        try
+        {
+            await ProviderService.DeleteAsync(provider.Provider);
+            successMessage = $"Provider {provider.Provider} was deleted.";
+
+            if (editingProvider?.Provider == provider.Provider)
+                editingProvider = null;
+
+            await LoadProviderAsync();
+        }
+        catch (ApiException ex)
+        {
+            modalError = ex.Message;
         }
     }
     
