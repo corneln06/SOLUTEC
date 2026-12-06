@@ -1,6 +1,6 @@
 @using Solutec.Frontend.Models.Provider
 
-<Modal IsOpen="IsOpen"
+<Modal IsOpen="IsOpen && providerToDelete is null"
        Title="@(IsEditing ? "Edit provider" : "Add provider")"
        Subtitle="External companies that deliver parts or items for a workflow step."
        IsEdit="IsEditing"
@@ -67,7 +67,7 @@
                                 <div class="item-name">@provider.Provider</div>
                             </div>
                             <button type="button" class="icon-btn icon-btn-delete" title="Delete provider"
-                                    @onclick="() => OnDelete.InvokeAsync(provider)"
+                                    @onclick="() => StartDelete(provider)"
                                     @onclick:stopPropagation="true">
                                 <span class="icon icon-trash"></span>
                             </button>
@@ -101,6 +101,19 @@
     </FooterStart>
 </Modal>
 
+<Modal IsOpen="IsOpen && providerToDelete is not null"
+       Title="Delete provider"
+       PrimaryText="Yes, delete"
+       CancelText="No, go back"
+       BusyText="Deleting..."
+       Danger="true"
+       OnSubmit="ConfirmDeleteAsync"
+       OnClose="CancelDelete"
+       Busy="deleting"
+       Width="440px">
+    <p>Are you sure you want to delete <strong>@providerToDelete?.Provider</strong>? It will no longer be available for workflow steps.</p>
+</Modal>
+
 @code {
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public ProviderDto? Provider { get; set; }
@@ -116,6 +129,8 @@
     private string search = "";
     private bool wasOpen;
     private ProviderDto? loadedProvider;
+    private ProviderDto? providerToDelete;
+    private bool deleting;
 
     private bool IsEditing => Provider is not null;
 
@@ -156,8 +171,28 @@
                 };
             search = "";
             loadedProvider = Provider;
+            providerToDelete = null;
         }
         wasOpen = IsOpen;
+    }
+
+    private void StartDelete(ProviderDto provider) => providerToDelete = provider;
+
+    private void CancelDelete() => providerToDelete = null;
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (providerToDelete is null) return;
+        deleting = true;
+        try
+        {
+            await OnDelete.InvokeAsync(providerToDelete);
+        }
+        finally
+        {
+            deleting = false;
+            providerToDelete = null;
+        }
     }
 
     private async Task EditDuplicate()
