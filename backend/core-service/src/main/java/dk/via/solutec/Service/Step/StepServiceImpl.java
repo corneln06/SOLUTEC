@@ -1,7 +1,6 @@
 package dk.via.solutec.Service.Step;
 
 import dk.via.solutec.DTOs.Step.CreateStepDto;
-import dk.via.solutec.DTOs.Step.StepDto;
 import dk.via.solutec.DTOs.Step.UpdateStepDto;
 import dk.via.solutec.Model.Project.StageStatus;
 import dk.via.solutec.Model.Role;
@@ -12,7 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service

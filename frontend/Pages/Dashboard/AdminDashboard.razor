@@ -31,7 +31,9 @@
             <span class="icon icon-sort"></span>
             Sorted by deadline
         </button>
-        <span class="project-count">@FilteredProjects.Count() active projects </span>
+        <span class="project-count">@(selectedZone == ""
+                                        ? $"{FilteredProjects.Count()} active projects"
+                                        : $"{FilteredProjects.Count()} active projects in {selectedZone}")</span>
         <div class="toolbar-actions">
             @if (!user.IsInRole("ADMIN"))
             {
