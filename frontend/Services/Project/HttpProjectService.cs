@@ -26,6 +26,20 @@ public class HttpProjectService : IProjectService
         await EnsureSuccessAsync(response);
     }
 
+        public async Task<ProjectDetailsDto> GetByIdAsync(long id)
+        {
+            var response = await SendAsync(() => http.GetAsync($"{Url}/{id}"));
+            await EnsureSuccessAsync(response);
+            return await response.Content.ReadFromJsonAsync<ProjectDetailsDto>()
+                   ?? throw new ApiException("Project could not be loaded.");
+        }
+
+        public async Task UpdateAsync(long id, UpdateProjectRequest request)
+        {
+            var response = await SendAsync(() => http.PutAsJsonAsync($"{Url}/{id}", request));
+            await EnsureSuccessAsync(response);
+        }
+
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {
         if (response.IsSuccessStatusCode) return;

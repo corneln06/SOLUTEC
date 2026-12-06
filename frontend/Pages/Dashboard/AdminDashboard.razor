@@ -40,6 +40,11 @@
         <div class="page-success">@successMessage</div>
     }
 
+    @if (pageError is not null)
+    {
+        <div class="page-error">@pageError</div>
+    }
+
     <div class="board">
         <div class="column">
             <div class="column-header">
@@ -50,15 +55,13 @@
 
             @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
             {
-
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
-
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="() => OpenEditProjectAsync(project.Id)" />
             }
-
         </div>
 
         <div class="column">
@@ -70,13 +73,12 @@
 
             @foreach (var project in ByStage(StageStatus.BUILDING))
             {
-
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
-
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="() => OpenEditProjectAsync(project.Id)" />
             }
         </div>
 
@@ -89,13 +91,12 @@
 
             @foreach (var project in ByStage(StageStatus.INSTALL))
             {
-
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
-
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="() => OpenEditProjectAsync(project.Id)" />
             }
         </div>
 
@@ -108,13 +109,12 @@
 
             @foreach (var project in ByStage(StageStatus.CLOSURE))
             {
-
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
-
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="() => OpenEditProjectAsync(project.Id)" />
             }
         </div>
 
@@ -127,13 +127,12 @@
 
             @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
             {
-
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
-
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="() => OpenEditProjectAsync(project.Id)" />
             }
         </div>
 
@@ -146,13 +145,12 @@
 
             @foreach (var project in FilteredProjectsCompleted)
             {
-
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="false" />
-
+                             IsOverdue="false"
+                             OnClick="() => OpenEditProjectAsync(project.Id)" />
             }
         </div>
     </div>
@@ -167,8 +165,9 @@
                        OnClose="CloseModal" />
 
     <ProjectFormModal IsOpen="projectModalOpen"
+                      Project="editingProject"
                       Locations="locations"
-                      OnSuccess="ProjectCreatedAsync"
+                      OnSuccess="ProjectSavedAsync"
                       OnClose="() => projectModalOpen = false" />
 </section>
 
@@ -272,11 +271,11 @@
 
     private IEnumerable<ProjectDto> FilteredProjects =>
         (projects ?? new()).Where(p => (selectedZone == ""
-                                       || p.Location?.LocationName == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal)) ;
+                                       || p.Location?.LocationName == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal));
 
     private IEnumerable<ProjectDto> FilteredProjectsCompleted =>
         (projects ?? new()).Where(p => (selectedZone == ""
-                                        || p.Location?.LocationName == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal)) ;
+                                        || p.Location?.LocationName == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal));
 
     private IEnumerable<ProjectDto> ByStage(StageStatus stage) =>
         FilteredProjects.Where(p => p.Stage == stage);
@@ -289,14 +288,32 @@
     }
 
     private bool projectModalOpen;
+    private ProjectDetailsDto? editingProject;
 
     private void OpenNewProject()
     {
+        editingProject = null;
         successMessage = null;
+        pageError = null;
         projectModalOpen = true;
     }
 
-    private async Task ProjectCreatedAsync(string message)
+    private async Task OpenEditProjectAsync(long id)
+    {
+        successMessage = null;
+        try
+        {
+            editingProject = await ProjectService.GetByIdAsync(id);
+            pageError = null;
+            projectModalOpen = true;
+        }
+        catch (ApiException ex)
+        {
+            pageError = ex.Message;
+        }
+    }
+
+    private async Task ProjectSavedAsync(string message)
     {
         projectModalOpen = false;
         successMessage = message;

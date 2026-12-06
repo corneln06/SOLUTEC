@@ -12,3 +12,13 @@ public record CreateProjectRequest(
     string ProjectDeadline,
     bool IsAfterSale,
     List<CreateProjectItemRequest> Items);
+
+public record UpdateProjectRequest(
+    string Name,
+    string Phone,
+    string? Email,
+    string Address,
+    string Location,
+    string ProjectStart,
+    string ProjectDeadline,
+    bool IsAfterSale);

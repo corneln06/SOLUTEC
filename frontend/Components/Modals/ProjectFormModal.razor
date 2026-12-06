@@ -9,9 +9,10 @@
 @inject IItemService ItemService
 
 <Modal IsOpen="IsOpen"
-       Title="New project"
-       Subtitle="The project starts in Planning & budget."
-       PrimaryText="Create project"
+       Title="@(IsEditing ? "Edit project" : "New project")"
+       Subtitle="@(IsEditing ? "Change the project's details and deadline." : "The project starts in Planning & budget.")"
+       IsEdit="IsEditing"
+       PrimaryText="@(IsEditing ? "Save changes" : "Create project")"
        Model="form"
        OnSubmit="SaveAsync"
        OnClose="OnClose"
@@ -78,35 +79,38 @@
         </div>
     </div>
 
-    <div class="items-field">
-        <span class="items-label">Items included</span>
-        @if (itemTypes is null)
-        {
-            <div class="field-hint">Loading item types...</div>
-        }
-        else if (itemTypes.Count == 0)
-        {
-            <div class="field-hint">There are no item types yet. Create one on the Workflows page first.</div>
-        }
-        else
-        {
-            <div class="items-list">
-                @foreach (var item in itemTypes)
-                {
-                    <div class="item-row">
-                        <span class="item-name">@item.Name</span>
-                        <input type="number" min="0" class="item-amount" aria-label="Amount of @item.Name"
-                               value="@AmountOf(item.Id)" @onchange="e => SetAmount(item.Id, e.Value)" />
-                    </div>
-                }
-            </div>
-            <div class="field-hint">Set the amount for each item the project includes.</div>
-        }
-        @if (itemsError is not null)
-        {
-            <div class="validation-message">@itemsError</div>
-        }
-    </div>
+    @if (!IsEditing)
+    {
+        <div class="items-field">
+            <span class="items-label">Items included</span>
+            @if (itemTypes is null)
+            {
+                <div class="field-hint">Loading item types...</div>
+            }
+            else if (itemTypes.Count == 0)
+            {
+                <div class="field-hint">There are no item types yet. Create one on the Workflows page first.</div>
+            }
+            else
+            {
+                <div class="items-list">
+                    @foreach (var item in itemTypes)
+                    {
+                        <div class="item-row">
+                            <span class="item-name">@item.Name</span>
+                            <input type="number" min="0" class="item-amount" aria-label="Amount of @item.Name"
+                                   value="@AmountOf(item.Id)" @onchange="e => SetAmount(item.Id, e.Value)" />
+                        </div>
+                    }
+                </div>
+                <div class="field-hint">Set the amount for each item the project includes.</div>
+            }
+            @if (itemsError is not null)
+            {
+                <div class="validation-message">@itemsError</div>
+            }
+        </div>
+    }
 
     @if (formError is not null)
     {
@@ -116,13 +120,17 @@
 
 @code {
     [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public ProjectDetailsDto? Project { get; set; }
     [Parameter] public List<LocationDto> Locations { get; set; } = new();
     [Parameter] public EventCallback<string> OnSuccess { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
+    private const string DateFormat = "dd-MM-yyyy";
+
     private ProjectForm form = new();
     private List<ItemDto>? itemTypes;
     private readonly Dictionary<long, int> amounts = new();
+    private DateOnly? originalDeadline;
     private bool busy;
     private bool wasOpen;
     private string? formError;
@@ -130,15 +138,35 @@
     private string? deadlineError;
     private string? itemsError;
 
+    private bool IsEditing => Project is not null;
+
     protected override async Task OnParametersSetAsync()
     {
         bool opening = IsOpen && !wasOpen;
         wasOpen = IsOpen;
         if (!opening) return;
 
-        form = new ProjectForm();
         amounts.Clear();
         ClearErrors();
+
+        if (IsEditing)
+        {
+            form = new ProjectForm
+            {
+                Name = Project!.Name,
+                Phone = Project.Phone ?? "",
+                Email = Project.Email,
+                Address = Project.Address ?? "",
+                Location = Project.Location?.LocationName ?? "",
+                ProjectStart = ParseDate(Project.ProjectStart),
+                ProjectDeadline = ParseDate(Project.ProjectDeadline)
+            };
+            originalDeadline = form.ProjectDeadline;
+            return;
+        }
+
+        form = new ProjectForm();
+        originalDeadline = null;
         itemTypes = null;
         try
         {
@@ -150,6 +178,11 @@
             formError = ex.Message;
         }
     }
+
+    private static DateOnly? ParseDate(string? text) =>
+        DateOnly.TryParseExact(text, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : null;
 
     private int AmountOf(long itemId) => amounts.GetValueOrDefault(itemId);
 
@@ -182,7 +215,8 @@
         }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
-        if (form.ProjectDeadline <= today)
+        bool deadlineChanged = !IsEditing || form.ProjectDeadline != originalDeadline;
+        if (deadlineChanged && form.ProjectDeadline <= today)
         {
             deadlineError = "Deadline must be a future date.";
             return;
@@ -193,28 +227,36 @@
             return;
         }
 
-        if (amounts.Count == 0)
+        if (!IsEditing && amounts.Count == 0)
         {
             itemsError = "Please add at least one item.";
             return;
         }
 
+        string name = form.Name.Trim();
+        string start = form.ProjectStart!.Value.ToString(DateFormat, CultureInfo.InvariantCulture);
+        string deadline = form.ProjectDeadline!.Value.ToString(DateFormat, CultureInfo.InvariantCulture);
+
         busy = true;
         try
         {
-            var request = new CreateProjectRequest(
-                form.Name.Trim(),
-                form.Phone.Trim(),
-                email,
-                form.Address.Trim(),
-                form.Location,
-                form.ProjectStart!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
-                form.ProjectDeadline!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
-                false,
-                amounts.Select(a => new CreateProjectItemRequest(a.Key, a.Value)).ToList());
-
-            await ProjectService.AddAsync(request);
-            await OnSuccess.InvokeAsync($"Project for {request.Name} was created.");
+            if (IsEditing)
+            {
+                var request = new UpdateProjectRequest(
+                    name, form.Phone.Trim(), email, form.Address.Trim(), form.Location,
+                    start, deadline, Project!.IsAfterSale ?? false);
+                await ProjectService.UpdateAsync(Project.Id, request);
+                await OnSuccess.InvokeAsync($"Project for {name} was updated.");
+            }
+            else
+            {
+                var request = new CreateProjectRequest(
+                    name, form.Phone.Trim(), email, form.Address.Trim(), form.Location,
+                    start, deadline, false,
+                    amounts.Select(a => new CreateProjectItemRequest(a.Key, a.Value)).ToList());
+                await ProjectService.AddAsync(request);
+                await OnSuccess.InvokeAsync($"Project for {name} was created.");
+            }
         }
         catch (ApiException ex)
         {
