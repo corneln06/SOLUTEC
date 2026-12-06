@@ -31,7 +31,7 @@
         <span class="project-count">@FilteredProjects.Count() active projects</span>
         <div class="toolbar-actions">
             <button class="new-zone" @onclick="AddZone">Add/Edit Zone</button>
-            <button class="new-project">+ New Project</button>
+            <button class="new-project" @onclick="OpenNewProject">+ New Project</button>
         </div>
     </div>
 
@@ -50,7 +50,7 @@
 
             @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
             {
-                
+
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
@@ -58,7 +58,7 @@
                              IsOverdue="@isOverdue(project.ProjectDeadline)" />
 
             }
-            
+
         </div>
 
         <div class="column">
@@ -70,7 +70,7 @@
 
             @foreach (var project in ByStage(StageStatus.BUILDING))
             {
-                
+
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
@@ -146,7 +146,7 @@
 
             @foreach (var project in FilteredProjectsCompleted)
             {
-                
+
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
@@ -165,10 +165,11 @@
                        OnEditExisting="EditZone"
                        OnAddNew="AddZone"
                        OnClose="CloseModal" />
-    @if (successMessage is not null)
-    {
-        <div class="page-success">@successMessage</div>
-    }
+
+    <ProjectFormModal IsOpen="projectModalOpen"
+                      Locations="locations"
+                      OnSuccess="ProjectCreatedAsync"
+                      OnClose="() => projectModalOpen = false" />
 </section>
 
 @code {
@@ -241,13 +242,13 @@
             modalError = ex.Message;
         }
     }
-    
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private long? currentUserId;
-    
+
     private List<ProjectDto>? projects;
     private string? pageError;
-    
+
     private async Task LoadProjectsAsync()
     {
         try
@@ -266,13 +267,13 @@
     {
         return totalSteps == stepsDone;
     }
-    
+
     private string selectedZone = "";
 
     private IEnumerable<ProjectDto> FilteredProjects =>
         (projects ?? new()).Where(p => (selectedZone == ""
                                        || p.Location?.LocationName == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal)) ;
-    
+
     private IEnumerable<ProjectDto> FilteredProjectsCompleted =>
         (projects ?? new()).Where(p => (selectedZone == ""
                                         || p.Location?.LocationName == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal)) ;
@@ -285,5 +286,20 @@
     private bool isOverdue(DateOnly deadline)
     {
         return deadline < DateOnly.FromDateTime(DateTime.Today);
+    }
+
+    private bool projectModalOpen;
+
+    private void OpenNewProject()
+    {
+        successMessage = null;
+        projectModalOpen = true;
+    }
+
+    private async Task ProjectCreatedAsync(string message)
+    {
+        projectModalOpen = false;
+        successMessage = message;
+        await LoadProjectsAsync();
     }
 }
