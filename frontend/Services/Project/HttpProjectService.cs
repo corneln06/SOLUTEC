@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Solutec.Frontend.Models.Project;
 
@@ -14,11 +13,30 @@ public class HttpProjectService : IProjectService
         this.http = http;
     }
 
-    public async Task AddAsync(CreateProjectRequest request)
+    public async Task<List<ProjectDto>> GetAllAsync()
     {
-        var response = await SendAsync(() => http.PostAsJsonAsync(Url, request));
+        var response = await SendAsync(() => http.GetAsync(Url));
         await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<List<ProjectDto>>() ?? new();
     }
+
+    // public async Task AddAsync(CreateProjectDto request)
+    // {
+    //     var response = await SendAsync(() => http.PostAsJsonAsync(Url, request));
+    //     await EnsureSuccessAsync(response);
+    // }
+    //
+    // public async Task UpdateAsync(long id, UpdateProjectDto request)
+    // {
+    //     var response = await SendAsync(() => http.PutAsJsonAsync($"{Url}/{id}", request));
+    //     await EnsureSuccessAsync(response);
+    // }
+    //
+    // public async Task DeleteAsync(long id)
+    // {
+    //     var response = await SendAsync(() => http.DeleteAsync($"{Url}/{id}"));
+    //     await EnsureSuccessAsync(response);
+    // }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {

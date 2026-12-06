@@ -4,5 +4,8 @@ namespace Solutec.Frontend.Services.Project;
 
 public interface IProjectService
 {
-    Task AddAsync(CreateProjectRequest request);
+    Task<List<ProjectDto>> GetAllAsync();
+    // Task AddAsync(CreateProjectDto request);
+    // Task UpdateAsync(long id, UpdateProjectDto request);
+    // Task DeleteAsync(long id);
 }

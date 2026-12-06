@@ -2,6 +2,7 @@ package dk.via.solutec.Service.Project;
 
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
+import dk.via.solutec.Model.Location;
 import dk.via.solutec.Model.Project.Project;
 import org.hibernate.sql.Update;
 
@@ -16,5 +17,4 @@ public interface ProjectService {
     void deleteProject(Long id);
     Project nextStage(Long id);
     Project previousStage(Long id);
-
 }

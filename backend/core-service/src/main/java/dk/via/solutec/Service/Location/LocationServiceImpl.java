@@ -1,9 +1,11 @@
 package dk.via.solutec.Service.Location;
 
 import dk.via.solutec.DTOs.Location.CreateLocationDto;
+import dk.via.solutec.DTOs.Location.LocationDto;
 import dk.via.solutec.DTOs.Location.UpdateLocationDto;
 import dk.via.solutec.Model.Location;
 import dk.via.solutec.Repository.LocationRepository;
+import dk.via.solutec.Repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,10 +18,15 @@ import java.util.List;
 public class LocationServiceImpl implements LocationService{
 
     private final LocationRepository locationRepository;
+    private final ProjectRepository projectRepository;
 
     @Override
-    public List<Location> getAllLocations() {
-        return locationRepository.findAll();
+    public List<LocationDto> getAllLocations() {
+        return locationRepository.findAll().stream()
+                .map(location -> new LocationDto(
+                        location.getLocation(),
+                        (int) projectRepository.countByLocation(location)))
+                .toList();
     }
 
     @Override
