@@ -1,4 +1,5 @@
 @page "/dashboard"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @attribute [Authorize(Roles = "ADMIN")]
 @using Solutec.Frontend.Models.Location
 @using Solutec.Frontend.Models.Project
@@ -187,18 +188,22 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadLocationsAsync();
-        await LoadProjectsAsync();
+        await Task.WhenAll(LoadLocationsAsync(), LoadProjectsAsync());
     }
-
+    
+    
     private async Task LoadLocationsAsync()
     {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             locations = await LocationService.GetAllAsync();
+            pageError = null;
+
         }
-        catch (ApiException)
+        catch (ApiException ex)
         {
+            pageError = ex.Message;
             locations = new();
         }
     }
@@ -257,6 +262,7 @@
     
     private async Task LoadProjectsAsync()
     {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             projects = await ProjectService.GetAllAsync();
@@ -267,6 +273,7 @@
             pageError = ex.Message;
             projects = new();
         }
+        Console.WriteLine($"Projects took {sw.ElapsedMilliseconds} ms");
     }
 
     private bool isCompleted(int stepsDone, int totalSteps)
