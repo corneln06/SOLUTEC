@@ -6,6 +6,7 @@
 @using Solutec.Frontend.Services.Project
 @inject IProjectService ProjectService
 @inject ILocationService LocationService
+@inject NavigationManager Nav
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -55,7 +56,8 @@
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)" 
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
             }
 
@@ -75,7 +77,8 @@
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)" 
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
             }
         </div>
@@ -94,7 +97,8 @@
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
             }
         </div>
@@ -113,7 +117,8 @@
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
             }
         </div>
@@ -132,7 +137,8 @@
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@isOverdue(project.ProjectDeadline)" />
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
             }
         </div>
@@ -151,7 +157,8 @@
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="false" />
+                             IsOverdue="false"
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
             }
         </div>

@@ -20,11 +20,30 @@ public class HttpProjectService : IProjectService
         return await response.Content.ReadFromJsonAsync<List<ProjectDto>>() ?? new();
     }
 
-    public async Task AddAsync(CreateProjectRequest request)
+    public async Task<ProjectDetailsDto> GetByIdAsync(long id)
     {
-        var response = await SendAsync(() => http.PostAsJsonAsync(Url, request));
+        var response = await SendAsync(() => http.GetAsync($"{Url}/{id}"));
         await EnsureSuccessAsync(response);
+        return (await response.Content.ReadFromJsonAsync<ProjectDetailsDto>())!;
     }
+
+    // public async Task AddAsync(CreateProjectDto request)
+    // {
+    //     var response = await SendAsync(() => http.PostAsJsonAsync(Url, request));
+    //     await EnsureSuccessAsync(response);
+    // }
+    //
+    // public async Task UpdateAsync(long id, UpdateProjectDto request)
+    // {
+    //     var response = await SendAsync(() => http.PutAsJsonAsync($"{Url}/{id}", request));
+    //     await EnsureSuccessAsync(response);
+    // }
+    //
+    // public async Task DeleteAsync(long id)
+    // {
+    //     var response = await SendAsync(() => http.DeleteAsync($"{Url}/{id}"));
+    //     await EnsureSuccessAsync(response);
+    // }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {
