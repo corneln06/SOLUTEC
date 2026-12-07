@@ -1,3 +1,3 @@
 namespace Solutec.Frontend.Models.Provider;
 
-public record ProviderDto(String provider);
+public record ProviderDto(String Provider);
