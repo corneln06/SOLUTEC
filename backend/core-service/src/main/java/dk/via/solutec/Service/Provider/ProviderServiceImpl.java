@@ -1,6 +1,8 @@
 package dk.via.solutec.Service.Provider;
 
 import dk.via.solutec.DTOs.Provider.CreateProviderDto;
+import dk.via.solutec.DTOs.Provider.UpdateProviderDto;
+import dk.via.solutec.Model.Location;
 import dk.via.solutec.Model.Provider;
 import dk.via.solutec.Repository.ProviderRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,33 @@ public class ProviderServiceImpl implements ProviderService {
         Provider provider = new Provider(request.provider());
         return providerRepository.save(provider);
 
+    }
+
+    public void updateProvider(String currentName, UpdateProviderDto request) {
+        Provider existing = providerRepository.findAll().stream()
+                .filter(l -> l.getProviderName().equalsIgnoreCase(currentName))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Provider not found"));
+
+        String newName = request.provider() == null ? "" : request.provider().trim();
+        if (newName.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provider name is required");
+        }
+
+        boolean nameTaken = providerRepository.findAll().stream()
+                .anyMatch(l -> l.getProviderName().equalsIgnoreCase(newName)
+                        && !l.getProviderName().equals(existing.getProviderName()));
+        if (nameTaken) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A provider with this name already exists");
+        }
+
+        if (newName.equals(existing.getProviderName())) {
+            providerRepository.save(existing);
+        } else {
+            providerRepository.delete(existing);
+            providerRepository.flush();
+            providerRepository.save(new Provider(newName));
+        }
     }
 
     @Override

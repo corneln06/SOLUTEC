@@ -1,8 +1,9 @@
 package dk.via.solutec.Service.Step;
 
 import dk.via.solutec.DTOs.Step.CreateStepDto;
-import dk.via.solutec.DTOs.Step.StepDto;
 import dk.via.solutec.DTOs.Step.UpdateStepDto;
+import dk.via.solutec.Model.Project.StageStatus;
+import dk.via.solutec.Model.Role;
 import dk.via.solutec.Model.Step;
 import dk.via.solutec.Repository.StepRepository;
 import lombok.RequiredArgsConstructor;
@@ -75,6 +76,15 @@ public class StepServiceImpl implements StepService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Step not found");
         }
         stepRepository.deleteById(id);
+    }
+
+    @Override
+    public List<StageStatus> getStagesWhereRoleIsIncluded(Role role) {
+        return stepRepository.findAll().stream()
+                .filter(step -> step.getRoleAssigned() == role)
+                .map(Step::getStage)
+                .distinct()
+                .toList();
     }
 
     private static boolean isBlank(String value) {

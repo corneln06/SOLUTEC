@@ -28,4 +28,9 @@
     <Folder Include="Services\Step\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="wwwroot\Images\solutec-logo-white.svg" />
+    <None Include="wwwroot\Images\solutec-logo.svg" />
+  </ItemGroup>
+
 </Project>
