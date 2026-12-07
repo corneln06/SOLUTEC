@@ -1,0 +1,115 @@
+@using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Item
+@using Solutec.Frontend.Services.Project
+@inject IProjectService ProjectService
+@inject IItemService ItemService
+
+<Modal IsOpen="IsOpen"
+       Title="Add item"
+       Subtitle="@($"{ProjectName} · its workflow steps are added to the project.")"
+       PrimaryText="Add"
+       BusyText="Adding..."
+       Model="form"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Busy="busy"
+       Width="440px">
+    <div class="form-field">
+        <label for="productType">Product type</label>
+        <InputSelect id="productType" @bind-Value="form.ItemId">
+            <option value="">Select a product type</option>
+            @foreach (var item in itemTypes ?? new())
+            {
+                <option value="@item.Id">@item.Name</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="() => form.ItemId" />
+        @if (itemTypes is { Count: 0 })
+        {
+            <div class="field-hint">There are no product types yet. Create one on the Workflows page first.</div>
+        }
+    </div>
+
+    <div class="form-field">
+        <label for="quantity">Quantity</label>
+        <InputNumber id="quantity" @bind-Value="form.Quantity" min="1" />
+        <ValidationMessage For="() => form.Quantity" />
+    </div>
+
+    @if (SelectedItem is not null)
+    {
+        <p class="workflow-info">@WorkflowText(SelectedItem)</p>
+    }
+
+    @if (formError is not null)
+    {
+        <p class="modal-alert">@formError</p>
+    }
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public long ProjectId { get; set; }
+    [Parameter] public string ProjectName { get; set; } = "";
+    [Parameter] public EventCallback<string> OnSuccess { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private AddItemForm form = new();
+    private List<ItemDto>? itemTypes;
+    private bool busy;
+    private bool wasOpen;
+    private string? formError;
+
+    private ItemDto? SelectedItem => itemTypes?.FirstOrDefault(i => i.Id == form.ItemId);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        bool opening = IsOpen && !wasOpen;
+        wasOpen = IsOpen;
+        if (!opening) return;
+
+        form = new AddItemForm();
+        formError = null;
+        itemTypes = null;
+        try
+        {
+            itemTypes = await ItemService.GetAllTemplatesAsync();
+        }
+        catch (ApiException ex)
+        {
+            itemTypes = new();
+            formError = ex.Message;
+        }
+    }
+
+    private static string WorkflowText(ItemDto item)
+    {
+        var steps = item.ItemWorkflow ?? new();
+        return steps.Count switch
+        {
+            0 => $"The {item.Name} workflow has no steps yet.",
+            1 => $"Uses the {item.Name} workflow: 1 step, {steps[0].Title}.",
+            _ => $"Uses the {item.Name} workflow: {steps.Count} steps, from {steps[0].Title} to {steps[^1].Title}."
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        formError = null;
+        busy = true;
+        try
+        {
+            await ProjectService.AddItemAsync(ProjectId, new CreateProjectItemRequest(form.ItemId!.Value, form.Quantity));
+            await OnSuccess.InvokeAsync($"{SelectedItem?.Name ?? "Item"} × {form.Quantity} was added to {ProjectName}.");
+        }
+        catch (ApiException ex)
+        {
+            formError = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

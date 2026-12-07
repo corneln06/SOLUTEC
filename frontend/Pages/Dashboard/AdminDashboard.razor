@@ -46,7 +46,7 @@
             @if (user.IsInRole("ADMIN"))
             {
                 <button class="new-zone" @onclick="AddZone">Add/Edit Zone</button>
-                <button class="new-project">+ New Project</button>
+                <button class="new-project" @onclick="OpenNewProject">+ New Project</button>
             }
         </div>
     </div>
@@ -59,7 +59,6 @@
     <div class="board">
         @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.PLANNING_AND_BUDGET)))
         {
-            
             <div class="column">
                 <div class="column-header">
                     <span class="dot dot-planning"></span>
@@ -69,22 +68,18 @@
 
                 @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
                 {
-
                     <ProjectCard Client="@project.Name"
                                  Zone="@project.Location.LocationName"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
                                  OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
-
                 }
-
             </div>
         }
-        
+
         @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.BUILDING)))
         {
-            
             <div class="column">
                 <div class="column-header">
                     <span class="dot dot-building"></span>
@@ -94,23 +89,18 @@
 
                 @foreach (var project in ByStage(StageStatus.BUILDING))
                 {
-
                     <ProjectCard Client="@project.Name"
                                  Zone="@project.Location.LocationName"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
                                  OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
-
                 }
-                
             </div>
-        
         }
 
         @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.INSTALL)))
         {
-            
             <div class="column">
                 <div class="column-header">
                     <span class="dot dot-install"></span>
@@ -120,22 +110,18 @@
 
                 @foreach (var project in ByStage(StageStatus.INSTALL))
                 {
-
                     <ProjectCard Client="@project.Name"
                                  Zone="@project.Location.LocationName"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
-                                  OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
-
+                                 OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
                 }
             </div>
-            
         }
-        
+
         @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.CLOSURE)))
         {
-            
             <div class="column">
                 <div class="column-header">
                     <span class="dot dot-closure"></span>
@@ -145,22 +131,18 @@
 
                 @foreach (var project in ByStage(StageStatus.CLOSURE))
                 {
-
-                <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
-                             Deadline="@project.ProjectDeadline"
-                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@IsOverdue(project.ProjectDeadline)"
-                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
-
+                    <ProjectCard Client="@project.Name"
+                                 Zone="@project.Location.LocationName"
+                                 Deadline="@project.ProjectDeadline"
+                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"
+                                 OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
                 }
             </div>
-            
         }
-        
+
         @if (adminAccess || (onlyRelevant && personalStages.Contains(StageStatus.AFTERSERVICE)))
         {
-            
             <div class="column">
                 <div class="column-header">
                     <span class="dot dot-afterservice"></span>
@@ -170,19 +152,16 @@
 
                 @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
                 {
-
-                <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
-                             Deadline="@project.ProjectDeadline"
-                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="@IsOverdue(project.ProjectDeadline)"
-                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
-
+                    <ProjectCard Client="@project.Name"
+                                 Zone="@project.Location.LocationName"
+                                 Deadline="@project.ProjectDeadline"
+                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"
+                                 OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
                 }
             </div>
-            
         }
-        
+
         <div class="column column-completed">
             <div class="column-header">
                 <span class="dot dot-completed"></span>
@@ -192,14 +171,12 @@
 
             @foreach (var project in FilteredProjectsCompleted)
             {
-
                 <ProjectCard Client="@project.Name"
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                              IsOverdue="false"
                              OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
-
             }
         </div>
     </div>
@@ -212,15 +189,22 @@
                        OnEditExisting="EditZone"
                        OnAddNew="AddZone"
                        OnClose="CloseModal" />
-    @if (successMessage is not null)
-    {
-        <div class="page-success">@successMessage</div>
-    }
+
+    <ProjectFormModal IsOpen="projectModalOpen"
+                      Locations="locations"
+                      OnCreated="ProjectCreatedAsync"
+                      OnClose="() => projectModalOpen = false" />
+
+    <AddItemModal IsOpen="addItemOpen"
+                  ProjectId="addItemProjectId"
+                  ProjectName="@addItemProjectName"
+                  OnSuccess="ItemAddedAsync"
+                  OnClose="() => addItemOpen = false" />
 </section>
 
 @code {
     private ClaimsPrincipal user = new();
-    
+
     private List<LocationDto> locations = new();
     private bool modalOpen;
     private LocationDto? editingLocation;
@@ -229,19 +213,17 @@
 
     protected override async Task OnInitializedAsync()
     {
-        user = (await AuthState).User;  
+        user = (await AuthState).User;
         await Task.WhenAll(LoadLocationsAsync(), LoadProjectsAsync());
         await LoadPersonalStagesAsync();
     }
-    
-    
+
     private async Task LoadLocationsAsync()
     {
         try
         {
             locations = await LocationService.GetAllAsync();
             pageError = null;
-
         }
         catch (ApiException ex)
         {
@@ -295,13 +277,13 @@
             modalError = ex.Message;
         }
     }
-    
+
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private long? currentUserId;
-    
+
     private List<ProjectDto>? projects;
     private string? pageError;
-    
+
     private async Task LoadProjectsAsync()
     {
         try
@@ -320,16 +302,16 @@
     {
         return totalSteps == stepsDone;
     }
-    
+
     private string selectedZone = "";
 
     private IEnumerable<ProjectDto> FilteredProjects =>
         (projects ?? new()).Where(p => (selectedZone == ""
-                                       || p.Location?.LocationName == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal)) ;
-    
+                                       || p.Location?.LocationName == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal));
+
     private IEnumerable<ProjectDto> FilteredProjectsCompleted =>
         (projects ?? new()).Where(p => (selectedZone == ""
-                                        || p.Location?.LocationName == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal)) ;
+                                        || p.Location?.LocationName == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal));
 
     private IEnumerable<ProjectDto> ByStage(StageStatus stage) =>
         FilteredProjects.Where(p => p.Stage == stage);
@@ -343,7 +325,7 @@
 
     private bool onlyRelevant = true;
     private bool adminAccess => user.IsInRole("ADMIN") || !onlyRelevant;
-    private List<StageStatus> personalStages = new ();
+    private List<StageStatus> personalStages = new();
 
     private async Task LoadPersonalStagesAsync()
     {
@@ -356,5 +338,35 @@
         {
             personalStages = new();
         }
+    }
+
+    private bool projectModalOpen;
+
+    private void OpenNewProject()
+    {
+        successMessage = null;
+        projectModalOpen = true;
+    }
+
+    private bool addItemOpen;
+    private long addItemProjectId;
+    private string addItemProjectName = "";
+
+    private async Task ProjectCreatedAsync(ProjectCreatedDto project)
+    {
+        projectModalOpen = false;
+        successMessage = $"Project {project.Name} was created.";
+        await LoadProjectsAsync();
+
+        addItemProjectId = project.Id;
+        addItemProjectName = project.Name;
+        addItemOpen = true;
+    }
+
+    private async Task ItemAddedAsync(string message)
+    {
+        addItemOpen = false;
+        successMessage = message;
+        await LoadProjectsAsync();
     }
 }

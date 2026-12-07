@@ -2,35 +2,38 @@
 @using System.Globalization
 @using Solutec.Frontend.Models.Location
 @using Solutec.Frontend.Models.Project
-@using Solutec.Frontend.Models.Workflow
-@using Solutec.Frontend.Services.Item
 @using Solutec.Frontend.Services.Project
 @inject IProjectService ProjectService
-@inject IItemService ItemService
 
 <Modal IsOpen="IsOpen"
        Title="New project"
-       Subtitle="The project starts in Planning & budget."
-       PrimaryText="Create project"
+       Subtitle="Client details, zone and deadline. It starts in the first stage."
+       PrimaryText="Create"
        Model="form"
        OnSubmit="SaveAsync"
        OnClose="OnClose"
        Busy="busy"
-       Width="600px">
+       Width="520px">
+    <div class="form-field">
+        <label for="projectName">Project name</label>
+        <InputText id="projectName" @bind-Value="form.Name" placeholder="Villa Moreno" />
+        <ValidationMessage For="() => form.Name" />
+    </div>
+
     <div class="form-field">
         <label for="clientName">Client name</label>
-        <InputText id="clientName" @bind-Value="form.Name" />
-        <ValidationMessage For="() => form.Name" />
+        <InputText id="clientName" @bind-Value="form.ClientName" />
+        <ValidationMessage For="() => form.ClientName" />
     </div>
 
     <div class="form-row">
         <div class="form-field">
-            <label for="phone">Client phone number</label>
+            <label for="phone">Client phone</label>
             <InputText id="phone" @bind-Value="form.Phone" />
             <ValidationMessage For="() => form.Phone" />
         </div>
         <div class="form-field">
-            <label for="email">Client email (optional)</label>
+            <label for="email">Client email</label>
             <InputText id="email" @bind-Value="form.Email" />
             @if (emailError is not null)
             {
@@ -45,31 +48,21 @@
         <ValidationMessage For="() => form.Address" />
     </div>
 
-    <div class="form-field">
-        <label for="location">Location</label>
-        <InputSelect id="location" @bind-Value="form.Location">
-            <option value="">Select a location</option>
-            @foreach (var location in Locations)
-            {
-                <option value="@location.LocationName">@location.LocationName</option>
-            }
-        </InputSelect>
-        <ValidationMessage For="() => form.Location" />
-        @if (Locations.Count == 0)
-        {
-            <div class="field-hint">There are no locations yet. Add one with Add/Edit Zone first.</div>
-        }
-    </div>
-
     <div class="form-row">
         <div class="form-field">
-            <label for="start">Start date</label>
-            <InputDate id="start" @bind-Value="form.ProjectStart" />
-            <ValidationMessage For="() => form.ProjectStart" />
+            <label for="location">Location</label>
+            <InputSelect id="location" @bind-Value="form.Location">
+                <option value="">Select a location</option>
+                @foreach (var location in Locations)
+                {
+                    <option value="@location.LocationName">@location.LocationName</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => form.Location" />
         </div>
         <div class="form-field">
             <label for="deadline">Deadline</label>
-            <InputDate id="deadline" @bind-Value="form.ProjectDeadline" />
+            <InputDate id="deadline" @bind-Value="form.ProjectDeadline" class="@(deadlineError is null ? "" : "invalid")" />
             <ValidationMessage For="() => form.ProjectDeadline" />
             @if (deadlineError is not null)
             {
@@ -78,35 +71,10 @@
         </div>
     </div>
 
-    <div class="items-field">
-        <span class="items-label">Items included</span>
-        @if (itemTypes is null)
-        {
-            <div class="field-hint">Loading item types...</div>
-        }
-        else if (itemTypes.Count == 0)
-        {
-            <div class="field-hint">There are no item types yet. Create one on the Workflows page first.</div>
-        }
-        else
-        {
-            <div class="items-list">
-                @foreach (var item in itemTypes)
-                {
-                    <div class="item-row">
-                        <span class="item-name">@item.Name</span>
-                        <input type="number" min="0" class="item-amount" aria-label="Amount of @item.Name"
-                               value="@AmountOf(item.Id)" @onchange="e => SetAmount(item.Id, e.Value)" />
-                    </div>
-                }
-            </div>
-            <div class="field-hint">Set the amount for each item the project includes.</div>
-        }
-        @if (itemsError is not null)
-        {
-            <div class="validation-message">@itemsError</div>
-        }
-    </div>
+    @if (Locations.Count == 0)
+    {
+        <div class="field-hint">There are no locations yet. Add one with Add/Edit Zone first.</div>
+    }
 
     @if (formError is not null)
     {
@@ -117,49 +85,24 @@
 @code {
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public List<LocationDto> Locations { get; set; } = new();
-    [Parameter] public EventCallback<string> OnSuccess { get; set; }
+    [Parameter] public EventCallback<ProjectCreatedDto> OnCreated { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     private ProjectForm form = new();
-    private List<ItemDto>? itemTypes;
-    private readonly Dictionary<long, int> amounts = new();
     private bool busy;
     private bool wasOpen;
     private string? formError;
     private string? emailError;
     private string? deadlineError;
-    private string? itemsError;
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnParametersSet()
     {
-        bool opening = IsOpen && !wasOpen;
+        if (IsOpen && !wasOpen)
+        {
+            form = new ProjectForm();
+            ClearErrors();
+        }
         wasOpen = IsOpen;
-        if (!opening) return;
-
-        form = new ProjectForm();
-        amounts.Clear();
-        ClearErrors();
-        itemTypes = null;
-        try
-        {
-            itemTypes = await ItemService.GetAllTemplatesAsync();
-        }
-        catch (ApiException ex)
-        {
-            itemTypes = new();
-            formError = ex.Message;
-        }
-    }
-
-    private int AmountOf(long itemId) => amounts.GetValueOrDefault(itemId);
-
-    private void SetAmount(long itemId, object? value)
-    {
-        if (int.TryParse(value?.ToString(), out int amount) && amount > 0)
-            amounts[itemId] = amount;
-        else
-            amounts.Remove(itemId);
-        itemsError = null;
     }
 
     private void ClearErrors()
@@ -167,7 +110,6 @@
         formError = null;
         emailError = null;
         deadlineError = null;
-        itemsError = null;
     }
 
     private async Task SaveAsync()
@@ -181,21 +123,9 @@
             return;
         }
 
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        if (form.ProjectDeadline <= today)
+        if (form.ProjectDeadline <= DateOnly.FromDateTime(DateTime.Today))
         {
             deadlineError = "Deadline must be a future date.";
-            return;
-        }
-        if (form.ProjectDeadline <= form.ProjectStart)
-        {
-            deadlineError = "The deadline must be after the start date.";
-            return;
-        }
-
-        if (amounts.Count == 0)
-        {
-            itemsError = "Please add at least one item.";
             return;
         }
 
@@ -204,17 +134,16 @@
         {
             var request = new CreateProjectRequest(
                 form.Name.Trim(),
+                form.ClientName.Trim(),
                 form.Phone.Trim(),
                 email,
                 form.Address.Trim(),
                 form.Location,
-                form.ProjectStart!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
                 form.ProjectDeadline!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
-                false,
-                amounts.Select(a => new CreateProjectItemRequest(a.Key, a.Value)).ToList());
+                false);
 
-            await ProjectService.AddAsync(request);
-            await OnSuccess.InvokeAsync($"Project for {request.Name} was created.");
+            var created = await ProjectService.AddAsync(request);
+            await OnCreated.InvokeAsync(created);
         }
         catch (ApiException ex)
         {
