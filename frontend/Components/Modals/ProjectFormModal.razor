@@ -9,15 +9,15 @@
 @inject IItemService ItemService
 
 <Modal IsOpen="IsOpen"
-       Title="@(onItemStep ? "Add item" : "New project")"
-       Subtitle="@(onItemStep ? $"{form.Name} · its workflow steps are added to the project." : "Client details, zone and deadline. Next you add its first item.")"
+       Title="@(onItemStep ? "Add items" : "New project")"
+       Subtitle="@(onItemStep ? $"{form.Name} · add one or more items. Their workflow steps are added to the project." : "Client details, zone and deadline. Next you add its items.")"
        PrimaryText="@(onItemStep ? "Create project" : "Next")"
        BusyText="Creating..."
-       Model="@(onItemStep ? itemForm : form)"
+       Model="@(onItemStep ? chosen : form)"
        OnSubmit="SubmitAsync"
        OnClose="OnClose"
        Busy="busy"
-       Width="@(onItemStep ? "440px" : "520px")">
+       Width="520px">
     <ChildContent>
         @if (!onItemStep)
         {
@@ -79,32 +79,59 @@
         }
         else
         {
-            <div class="form-field">
-                <label for="productType">Product type</label>
-                <InputSelect id="productType" @bind-Value="itemForm.ItemId">
-                    <option value="">Select a product type</option>
-                    @foreach (var item in itemTypes ?? new())
-                    {
-                        <option value="@item.Id">@item.Name</option>
-                    }
-                </InputSelect>
-                <ValidationMessage For="() => itemForm.ItemId" />
-                @if (itemTypes is { Count: 0 })
-                {
-                    <div class="field-hint">There are no product types yet. Create one on the Workflows page first.</div>
-                }
-            </div>
+            <div class="item-picker">
+                <div class="form-field type-field">
+                    <label for="productType">Product type</label>
+                    <InputSelect id="productType" @bind-Value="selectedItemId">
+                        <option value="">Select a product type</option>
+                        @foreach (var item in itemTypes ?? new())
+                        {
+                            <option value="@item.Id">@item.Name</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="form-field qty-field">
+                    <label for="quantity">Quantity</label>
+                    <InputNumber id="quantity" @bind-Value="quantity" min="1" />
+                </div>
+                <button type="button" class="add-btn" @onclick="AddClicked">+ Add</button>
+                </div>
 
-            <div class="form-field">
-                <label for="quantity">Quantity</label>
-                <InputNumber id="quantity" @bind-Value="itemForm.Quantity" min="1" />
-                <ValidationMessage For="() => itemForm.Quantity" />
-            </div>
+            @if (itemTypes is { Count: 0 })
+            {
+                <div class="field-hint">There are no product types yet. Create one on the Workflows page first.</div>
+            }
+
+            @if (itemError is not null)
+            {
+                <div class="validation-message">@itemError</div>
+            }
 
             @if (SelectedItem is not null)
             {
                 <p class="workflow-info">@WorkflowText(SelectedItem)</p>
             }
+
+            <div class="chosen">
+                <span class="chosen-label">Items in this project (@chosen.Count)</span>
+                @if (chosen.Count == 0)
+                {
+                    <div class="field-hint">No items yet. A project needs at least one.</div>
+                }
+                else
+                {
+                    <ul class="chosen-list">
+                        @foreach (var c in chosen)
+                        {
+                            <li>
+                                <span class="chosen-name">@c.Name</span>
+                                <span class="chosen-qty">× @c.Quantity</span>
+                                <button type="button" class="remove-btn" title="Remove @c.Name" @onclick="() => chosen.Remove(c)">×</button>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
         }
 
         @if (formError is not null)
@@ -126,25 +153,32 @@
     [Parameter] public EventCallback<string> OnCreated { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
+    private record ChosenItem(long ItemId, string Name, int Quantity);
+
     private ProjectForm form = new();
-    private AddItemForm itemForm = new();
+    private List<ChosenItem> chosen = new();
     private List<ItemDto>? itemTypes;
+    private long? selectedItemId;
+    private int quantity = 1;
     private bool onItemStep;
     private bool busy;
     private bool wasOpen;
     private string? formError;
     private string? emailError;
     private string? deadlineError;
+    private string? itemError;
 
-    private ItemDto? SelectedItem => itemTypes?.FirstOrDefault(i => i.Id == itemForm.ItemId);
+    private ItemDto? SelectedItem => itemTypes?.FirstOrDefault(i => i.Id == selectedItemId);
 
     protected override void OnParametersSet()
     {
         if (IsOpen && !wasOpen)
         {
             form = new ProjectForm();
-            itemForm = new AddItemForm();
+            chosen = new();
             itemTypes = null;
+            selectedItemId = null;
+            quantity = 1;
             onItemStep = false;
             ClearErrors();
         }
@@ -156,6 +190,7 @@
         formError = null;
         emailError = null;
         deadlineError = null;
+        itemError = null;
     }
 
     private async Task SubmitAsync()
@@ -201,12 +236,51 @@
     private void Back()
     {
         formError = null;
+        itemError = null;
         onItemStep = false;
+    }
+
+    private void AddClicked() => AddToList();
+    
+    private bool AddToList()
+    {
+        itemError = null;
+        var item = SelectedItem;
+        if (item is null)
+        {
+            itemError = "Please select a product type.";
+            return false;
+        }
+        if (quantity < 1)
+        {
+            itemError = "Quantity must be at least 1.";
+            return false;
+        }
+
+        int index = chosen.FindIndex(c => c.ItemId == item.Id);
+        if (index >= 0)
+            chosen[index] = chosen[index] with { Quantity = chosen[index].Quantity + quantity };
+        else
+            chosen.Add(new ChosenItem(item.Id, item.Name, quantity));
+
+        selectedItemId = null;
+        quantity = 1;
+        return true;
     }
 
     private async Task CreateAsync()
     {
         formError = null;
+        itemError = null;
+
+        if (selectedItemId is not null && !AddToList()) return;
+
+        if (chosen.Count == 0)
+        {
+            itemError = "Add at least one item.";
+            return;
+        }
+
         busy = true;
         try
         {
@@ -219,10 +293,12 @@
                 form.Location,
                 form.ProjectDeadline!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
                 false,
-                new() { new CreateProjectItemRequest(itemForm.ItemId!.Value, itemForm.Quantity) });
+                chosen.Select(c => new CreateProjectItemRequest(c.ItemId, c.Quantity)).ToList());
 
             await ProjectService.AddAsync(request);
-            await OnCreated.InvokeAsync($"Project {name} was created with {SelectedItem?.Name ?? "an item"} × {itemForm.Quantity}.");
+            await OnCreated.InvokeAsync(chosen.Count == 1
+                ? $"Project {name} was created with {chosen[0].Name} × {chosen[0].Quantity}."
+                : $"Project {name} was created with {chosen.Count} items.");
         }
         catch (ApiException ex)
         {
