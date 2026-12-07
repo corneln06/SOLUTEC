@@ -2,6 +2,7 @@ package dk.via.solutec.Controller;
 
 
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
+import dk.via.solutec.DTOs.Project.ProjectDetailsDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Service.Project.ProjectService;
@@ -32,11 +33,19 @@ public class ProjectController {
         return projectService.getAllProjects();
     }
 
-    @Operation(summary = "Get one project")
+
+    @Operation(summary = "Get one project with its items and steps")
     @GetMapping("/{id}")
-    public Project getById(@PathVariable Long id) {
-        return projectService.getProjectById(id);
+    public ProjectDetailsDto getById(@PathVariable Long id) {
+        return ProjectDetailsDto.from(projectService.getProjectById(id));
     }
+
+    //this is not used anywhere so i can use it to get the project by id and display it in the frontend with the details, uncomment if my idea doesnt work
+//    @Operation(summary = "Get one project")
+//    @GetMapping("/{id}")
+//    public Project getById(@PathVariable Long id) {
+//        return projectService.getProjectById(id);
+//    }
 
     @Operation(summary = "Create a project")
     @PostMapping

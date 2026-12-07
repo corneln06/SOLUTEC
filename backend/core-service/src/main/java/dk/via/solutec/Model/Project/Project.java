@@ -69,6 +69,12 @@ public class Project {
         this.stage = state.getStatus();
     }
 
+    public void setStage(StageStatus stage)
+    {
+        this.stage = stage;
+        this.state = stage.toState();
+    }
+
     public void nextStage()
     {
         state.next(this);

@@ -3,6 +3,7 @@ package dk.via.solutec.Service.Location;
 import dk.via.solutec.DTOs.Location.CreateLocationDto;
 import dk.via.solutec.Model.Location;
 import dk.via.solutec.Repository.LocationRepository;
+import dk.via.solutec.Repository.ProjectRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,12 +27,12 @@ class LocationServiceImplTest {
 
     @Mock
     private LocationRepository locationRepository;
-
+    private ProjectRepository projectRepository;
     private LocationServiceImpl locationService;
 
     @BeforeEach
     void setUp() {
-        locationService = new LocationServiceImpl(locationRepository);
+        locationService = new LocationServiceImpl(locationRepository, projectRepository);
     }
 
     private void saveReturnsWhatItGets() {

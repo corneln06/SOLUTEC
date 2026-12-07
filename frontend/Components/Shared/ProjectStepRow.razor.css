@@ -1,0 +1,60 @@
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.step-next {
+  border-color: #2b5b8c;
+  background: #eef4fa;
+}
+.step-locked .title { color: #6b7280; }
+
+.marker {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 50%;
+  color: #6b7280;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.step-next .marker {
+  border-color: #2b5b8c;
+  background: #2b5b8c;
+  color: #ffffff;
+}
+.marker-done {
+  border-color: #43a047;
+  background: #43a047;
+  color: #ffffff;
+}
+
+.body { flex: 1; min-width: 0; }
+.title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #111827;
+}
+.sub {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+.sub-done { color: #2e7d32; }
+
+.lock {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  background-color: #9ca3af;
+  -webkit-mask: var(--icon) no-repeat center / contain;
+  mask: var(--icon) no-repeat center / contain;
+  --icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='11' width='16' height='10' rx='2'/><path d='M8 11V7a4 4 0 0 1 8 0v4'/></svg>");
+}
