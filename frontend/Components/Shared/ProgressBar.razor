@@ -1,0 +1,13 @@
+<div class="progress @(Large ? "progress-large" : "")">
+    <div class="progress-fill @(IsDone ? "progress-done" : "")" style="width: @(Percent)%"></div>
+</div>
+
+@code {
+    [Parameter] public int Done { get; set; }
+    [Parameter] public int Total { get; set; }
+    // Thicker bar, used in the item panel
+    [Parameter] public bool Large { get; set; }
+
+    private int Percent => Total == 0 ? 0 : Done * 100 / Total;
+    private bool IsDone => Total > 0 && Done == Total;
+}

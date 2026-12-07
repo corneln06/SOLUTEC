@@ -1,6 +1,7 @@
 @using System.Globalization
 
-<div class="card @(IsOverdue ? "card-overdue" : "")">
+
+<div class="card @(IsOverdue ? "card-overdue" : "")" @onclick="OnClick ">
     <div class="card-top">
         <span class="card-title">@Client</span>
         @if (IsOverdue)
@@ -27,6 +28,7 @@
     [Parameter] public int ItemsDone { get; set; }
     [Parameter] public int ItemsTotal { get; set; }
     [Parameter] public bool IsOverdue { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
 
     private int ProgressPercent => ItemsTotal == 0 ? 0 : ItemsDone * 100 / ItemsTotal;
 
