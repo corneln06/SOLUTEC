@@ -1,38 +1,21 @@
-using Solutec.Frontend.Models.Location;
 using Solutec.Frontend.Models.Workflow;
 using System.Text.Json.Serialization;
 using Solutec.Frontend.Services.Utils;
 
 namespace Solutec.Frontend.Models.Project;
 
-// this project Dto is only used to render the get all list
+// One project card on the dashboard. Matches ProjectSummaryDto from GET api/v1/projects:
+// the step counts are already calculated by the backend, so no items or steps are sent.
 public record ProjectDto(
     long Id,
     string Name,
-    LocationDto Location,
+    string Location,
     [property: JsonConverter(typeof(DdMmYyyyDateConverter))] DateOnly ProjectDeadline,
-    bool ProjectIsAfterSale,
+    bool? IsAfterSale,
     StageStatus Stage,
-    List<ProjectItemDto>? Items
+    int StepsDone,
+    int StepsTotal
 )
 {
-    private IEnumerable<ProjectStepDto> AllSteps =>
-        (Items ?? new()).SelectMany(i => i.Steps ?? new());
-
-    public int StepsTotal => AllSteps.Count();
-    public int StepsDone => AllSteps.Count(s => s.IsCompleted == true);
     public int StepsPending => StepsTotal - StepsDone;
 }
-
-public record ProjectItemDto(
-    long Id,
-    int Amount,
-    List<ProjectStepDto> Steps
-);
-
-public record ProjectStepDto(
-    long Id,
-    string Title,
-    StageStatus Stage,
-    bool? IsCompleted
-);

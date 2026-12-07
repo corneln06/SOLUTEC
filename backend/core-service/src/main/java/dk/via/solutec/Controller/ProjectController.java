@@ -3,6 +3,7 @@ package dk.via.solutec.Controller;
 
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.ProjectDetailsDto;
+import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Service.Project.ProjectService;
@@ -27,10 +28,10 @@ public class ProjectController {
 
     private final ProjectService projectService;
 
-    @Operation(summary = "Get all projects")
+    @Operation(summary = "Get all projects as dashboard cards, sorted by deadline")
     @GetMapping
-    public List<Project> getAll() {
-        return projectService.getAllProjects();
+    public List<ProjectSummaryDto> getAll() {
+        return projectService.getProjectSummaries();
     }
 
 

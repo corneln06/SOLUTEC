@@ -2,6 +2,7 @@ package dk.via.solutec.Service.Project;
 
 import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
+import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Model.*;
 import dk.via.solutec.Model.Project.AfterServiceState;
@@ -83,6 +84,11 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public List<Project> getAllProjects() {
         return projectRepository.findAll(Sort.by("projectDeadline"));
+    }
+
+    @Override
+    public List<ProjectSummaryDto> getProjectSummaries() {
+        return projectRepository.findSummaries();
     }
 
     @Override
