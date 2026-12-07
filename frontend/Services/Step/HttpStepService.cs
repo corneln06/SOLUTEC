@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Solutec.Frontend.Models.Step;
+using Solutec.Frontend.Models.Workflow;
 
 namespace Solutec.Frontend.Services.Step;
 
@@ -38,6 +39,13 @@ public class HttpStepService : IStepService
     {
         var response = await SendAsync(() => http.DeleteAsync($"{Url}/{id}"));
         await EnsureSuccessAsync(response);
+    }
+
+    public async Task<List<StageStatus>> GetStagesWhereRoleIsIncluded(Role role)
+    {
+        var response = await SendAsync(() => http.PostAsJsonAsync($"{Url}/role", role));
+        await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<List<StageStatus>>() ?? new();
     }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
