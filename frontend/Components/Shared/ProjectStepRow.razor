@@ -1,0 +1,47 @@
+@* One step of an item inside a project: done, next (the one to do now) or locked (comes later). *@
+<div class="step @StateClass">
+    @if (State == StepState.Done)
+    {
+        <span class="marker marker-done">✓</span>
+    }
+    else
+    {
+        <span class="marker">@Number</span>
+    }
+
+    <div class="body">
+        <div class="title">@Title</div>
+        @if (State == StepState.Next)
+        {
+            <div class="sub">Next step</div>
+        }
+        else if (State == StepState.Done)
+        {
+            <div class="sub sub-done">Completed</div>
+        }
+    </div>
+
+    <RoleBadge Role="@Role" />
+
+    @if (State == StepState.Locked)
+    {
+        <span class="lock" title="Unlocks when the previous steps are done"></span>
+    }
+</div>
+
+@code {
+    public enum StepState { Done, Next, Locked }
+
+    [Parameter] public int Number { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    // Role code from the backend: SURVEYOR, WORKSHOP or ADMIN
+    [Parameter, EditorRequired] public string Role { get; set; } = "";
+    [Parameter] public StepState State { get; set; }
+
+    private string StateClass => State switch
+    {
+        StepState.Done => "step-done",
+        StepState.Next => "step-next",
+        _ => "step-locked"
+    };
+}
