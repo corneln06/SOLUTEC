@@ -24,6 +24,6 @@ public class Workshop extends Employee {
 
   @Override
   public List<StageStatus> getResponsibleFor() {
-    return List.of(StageStatus.BUILDING); // TODO: confirm with the group
+    return List.of(StageStatus.BUILDING);
   }
 }

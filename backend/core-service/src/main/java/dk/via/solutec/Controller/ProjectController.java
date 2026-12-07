@@ -17,6 +17,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.security.Provider;
 import java.util.List;
+import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 
 @CrossOrigin("*")
 @RestController
@@ -60,6 +61,12 @@ public class ProjectController {
     @PutMapping("/{id}")
     public Project update(@PathVariable Long id,@Valid @RequestBody UpdateProjectDto request) {
         return projectService.updateProject(id, request);
+    }
+
+    @Operation(summary = "Add an item to a project")
+    @PostMapping("/{id}/items")
+    public Project addItem(@PathVariable Long id, @Valid @RequestBody CreateProjectItemDto request) {
+        return projectService.addItem(id, request);
     }
 
     @Operation(summary = "Delete a project")
