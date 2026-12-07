@@ -194,12 +194,6 @@
                       Locations="locations"
                       OnCreated="ProjectCreatedAsync"
                       OnClose="() => projectModalOpen = false" />
-
-    <AddItemModal IsOpen="addItemOpen"
-                  ProjectId="addItemProjectId"
-                  ProjectName="@addItemProjectName"
-                  OnSuccess="ItemAddedAsync"
-                  OnClose="() => addItemOpen = false" />
 </section>
 
 @code {
@@ -339,7 +333,6 @@
             personalStages = new();
         }
     }
-
     private bool projectModalOpen;
 
     private void OpenNewProject()
@@ -348,24 +341,9 @@
         projectModalOpen = true;
     }
 
-    private bool addItemOpen;
-    private long addItemProjectId;
-    private string addItemProjectName = "";
-
-    private async Task ProjectCreatedAsync(ProjectCreatedDto project)
+    private async Task ProjectCreatedAsync(string message)
     {
         projectModalOpen = false;
-        successMessage = $"Project {project.Name} was created.";
-        await LoadProjectsAsync();
-
-        addItemProjectId = project.Id;
-        addItemProjectName = project.Name;
-        addItemOpen = true;
-    }
-
-    private async Task ItemAddedAsync(string message)
-    {
-        addItemOpen = false;
         successMessage = message;
         await LoadProjectsAsync();
     }

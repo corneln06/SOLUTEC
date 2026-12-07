@@ -2,99 +2,150 @@
 @using System.Globalization
 @using Solutec.Frontend.Models.Location
 @using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Item
 @using Solutec.Frontend.Services.Project
 @inject IProjectService ProjectService
+@inject IItemService ItemService
 
 <Modal IsOpen="IsOpen"
-       Title="New project"
-       Subtitle="Client details, zone and deadline. It starts in the first stage."
-       PrimaryText="Create"
-       Model="form"
-       OnSubmit="SaveAsync"
+       Title="@(onItemStep ? "Add item" : "New project")"
+       Subtitle="@(onItemStep ? $"{form.Name} · its workflow steps are added to the project." : "Client details, zone and deadline. Next you add its first item.")"
+       PrimaryText="@(onItemStep ? "Create project" : "Next")"
+       BusyText="Creating..."
+       Model="@(onItemStep ? itemForm : form)"
+       OnSubmit="SubmitAsync"
        OnClose="OnClose"
        Busy="busy"
-       Width="520px">
-    <div class="form-field">
-        <label for="projectName">Project name</label>
-        <InputText id="projectName" @bind-Value="form.Name" placeholder="Villa Moreno" />
-        <ValidationMessage For="() => form.Name" />
-    </div>
-    
+       Width="@(onItemStep ? "440px" : "520px")">
+    <ChildContent>
+        @if (!onItemStep)
+        {
+            <div class="form-field">
+                <label for="projectName">Project name</label>
+                <InputText id="projectName" @bind-Value="form.Name" placeholder="Villa Moreno" />
+                <ValidationMessage For="() => form.Name" />
+            </div>
 
-    <div class="form-row">
-        <div class="form-field">
-            <label for="phone">Client phone</label>
-            <InputText id="phone" @bind-Value="form.Phone" />
-            <ValidationMessage For="() => form.Phone" />
-        </div>
-        <div class="form-field">
-            <label for="email">Client email</label>
-            <InputText id="email" @bind-Value="form.Email" />
-            @if (emailError is not null)
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="phone">Client phone</label>
+                    <InputText id="phone" @bind-Value="form.Phone" />
+                    <ValidationMessage For="() => form.Phone" />
+                </div>
+                <div class="form-field">
+                    <label for="email">Client email</label>
+                    <InputText id="email" @bind-Value="form.Email" />
+                    @if (emailError is not null)
+                    {
+                        <div class="validation-message">@emailError</div>
+                    }
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label for="address">Site address</label>
+                <InputText id="address" @bind-Value="form.Address" />
+                <ValidationMessage For="() => form.Address" />
+            </div>
+
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="location">Location</label>
+                    <InputSelect id="location" @bind-Value="form.Location">
+                        <option value="">Select a location</option>
+                        @foreach (var location in Locations)
+                        {
+                            <option value="@location.LocationName">@location.LocationName</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => form.Location" />
+                </div>
+                <div class="form-field">
+                    <label for="deadline">Deadline</label>
+                    <InputDate id="deadline" @bind-Value="form.ProjectDeadline" class="@(deadlineError is null ? "" : "invalid")" />
+                    <ValidationMessage For="() => form.ProjectDeadline" />
+                    @if (deadlineError is not null)
+                    {
+                        <div class="validation-message">@deadlineError</div>
+                    }
+                </div>
+            </div>
+
+            @if (Locations.Count == 0)
             {
-                <div class="validation-message">@emailError</div>
+                <div class="field-hint">There are no locations yet. Add one with Add/Edit Zone first.</div>
             }
-        </div>
-    </div>
-
-    <div class="form-field">
-        <label for="address">Site address</label>
-        <InputText id="address" @bind-Value="form.Address" />
-        <ValidationMessage For="() => form.Address" />
-    </div>
-
-    <div class="form-row">
-        <div class="form-field">
-            <label for="location">Location</label>
-            <InputSelect id="location" @bind-Value="form.Location">
-                <option value="">Select a location</option>
-                @foreach (var location in Locations)
+        }
+        else
+        {
+            <div class="form-field">
+                <label for="productType">Product type</label>
+                <InputSelect id="productType" @bind-Value="itemForm.ItemId">
+                    <option value="">Select a product type</option>
+                    @foreach (var item in itemTypes ?? new())
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => itemForm.ItemId" />
+                @if (itemTypes is { Count: 0 })
                 {
-                    <option value="@location.LocationName">@location.LocationName</option>
+                    <div class="field-hint">There are no product types yet. Create one on the Workflows page first.</div>
                 }
-            </InputSelect>
-            <ValidationMessage For="() => form.Location" />
-        </div>
-        <div class="form-field">
-            <label for="deadline">Deadline</label>
-            <InputDate id="deadline" @bind-Value="form.ProjectDeadline" class="@(deadlineError is null ? "" : "invalid")" />
-            <ValidationMessage For="() => form.ProjectDeadline" />
-            @if (deadlineError is not null)
+            </div>
+
+            <div class="form-field">
+                <label for="quantity">Quantity</label>
+                <InputNumber id="quantity" @bind-Value="itemForm.Quantity" min="1" />
+                <ValidationMessage For="() => itemForm.Quantity" />
+            </div>
+
+            @if (SelectedItem is not null)
             {
-                <div class="validation-message">@deadlineError</div>
+                <p class="workflow-info">@WorkflowText(SelectedItem)</p>
             }
-        </div>
-    </div>
+        }
 
-    @if (Locations.Count == 0)
-    {
-        <div class="field-hint">There are no locations yet. Add one with Add/Edit Zone first.</div>
-    }
-
-    @if (formError is not null)
-    {
-        <p class="modal-alert">@formError</p>
-    }
+        @if (formError is not null)
+        {
+            <p class="modal-alert">@formError</p>
+        }
+    </ChildContent>
+    <FooterStart>
+        @if (onItemStep)
+        {
+            <button type="button" class="modal-btn back-btn" disabled="@busy" @onclick="Back">← Back</button>
+        }
+    </FooterStart>
 </Modal>
 
 @code {
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public List<LocationDto> Locations { get; set; } = new();
-    [Parameter] public EventCallback<ProjectCreatedDto> OnCreated { get; set; }
+    [Parameter] public EventCallback<string> OnCreated { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     private ProjectForm form = new();
+    private AddItemForm itemForm = new();
+    private List<ItemDto>? itemTypes;
+    private bool onItemStep;
     private bool busy;
     private bool wasOpen;
     private string? formError;
     private string? emailError;
     private string? deadlineError;
 
+    private ItemDto? SelectedItem => itemTypes?.FirstOrDefault(i => i.Id == itemForm.ItemId);
+
     protected override void OnParametersSet()
     {
         if (IsOpen && !wasOpen)
         {
             form = new ProjectForm();
+            itemForm = new AddItemForm();
+            itemTypes = null;
+            onItemStep = false;
             ClearErrors();
         }
         wasOpen = IsOpen;
@@ -107,7 +158,15 @@
         deadlineError = null;
     }
 
-    private async Task SaveAsync()
+    private async Task SubmitAsync()
+    {
+        if (onItemStep)
+            await CreateAsync();
+        else
+            await NextAsync();
+    }
+
+    private async Task NextAsync()
     {
         ClearErrors();
 
@@ -124,20 +183,46 @@
             return;
         }
 
+        onItemStep = true;
+        if (itemTypes is null)
+        {
+            try
+            {
+                itemTypes = await ItemService.GetAllTemplatesAsync();
+            }
+            catch (ApiException ex)
+            {
+                itemTypes = new();
+                formError = ex.Message;
+            }
+        }
+    }
+
+    private void Back()
+    {
+        formError = null;
+        onItemStep = false;
+    }
+
+    private async Task CreateAsync()
+    {
+        formError = null;
         busy = true;
         try
         {
+            string name = form.Name.Trim();
             var request = new CreateProjectRequest(
-                form.Name.Trim(),
+                name,
                 form.Phone.Trim(),
-                email,
+                string.IsNullOrWhiteSpace(form.Email) ? null : form.Email.Trim(),
                 form.Address.Trim(),
                 form.Location,
                 form.ProjectDeadline!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
-                false);
+                false,
+                new() { new CreateProjectItemRequest(itemForm.ItemId!.Value, itemForm.Quantity) });
 
-            var created = await ProjectService.AddAsync(request);
-            await OnCreated.InvokeAsync(created);
+            await ProjectService.AddAsync(request);
+            await OnCreated.InvokeAsync($"Project {name} was created with {SelectedItem?.Name ?? "an item"} × {itemForm.Quantity}.");
         }
         catch (ApiException ex)
         {
@@ -147,5 +232,16 @@
         {
             busy = false;
         }
+    }
+
+    private static string WorkflowText(ItemDto item)
+    {
+        var steps = item.ItemWorkflow ?? new();
+        return steps.Count switch
+        {
+            0 => $"The {item.Name} workflow has no steps yet.",
+            1 => $"Uses the {item.Name} workflow: 1 step, {steps[0].Title}.",
+            _ => $"Uses the {item.Name} workflow: {steps.Count} steps, from {steps[0].Title} to {steps[^1].Title}."
+        };
     }
 }

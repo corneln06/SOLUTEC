@@ -5,6 +5,7 @@ import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 import java.util.Date;
@@ -19,5 +20,5 @@ public record CreateProjectDto(
     @JsonFormat(pattern = "dd-MM-yyyy") Date projectStart,
     @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectDeadline,
     Boolean isAfterSale,
-    List<@Valid CreateProjectItemDto> items
+    @NotEmpty(message = "A project needs at least one item.") List<@Valid CreateProjectItemDto> items
 ) {}

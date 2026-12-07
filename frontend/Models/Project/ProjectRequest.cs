@@ -7,7 +7,8 @@ public record CreateProjectRequest(
     string Address,
     string Location,
     string ProjectDeadline,
-    bool IsAfterSale);
+    bool IsAfterSale,
+    List<CreateProjectItemRequest> Items);
 
 public record CreateProjectItemRequest(long ItemId, int Amount);
 
