@@ -12,7 +12,6 @@ import java.util.List;
 
 public record CreateProjectDto(
     @NotBlank String name,
-    @NotBlank String clientName,
     @NotBlank String phone,
     @Email String email,
     @NotBlank String address,

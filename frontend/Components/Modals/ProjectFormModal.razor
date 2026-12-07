@@ -19,12 +19,7 @@
         <InputText id="projectName" @bind-Value="form.Name" placeholder="Villa Moreno" />
         <ValidationMessage For="() => form.Name" />
     </div>
-
-    <div class="form-field">
-        <label for="clientName">Client name</label>
-        <InputText id="clientName" @bind-Value="form.ClientName" />
-        <ValidationMessage For="() => form.ClientName" />
-    </div>
+    
 
     <div class="form-row">
         <div class="form-field">
@@ -134,7 +129,6 @@
         {
             var request = new CreateProjectRequest(
                 form.Name.Trim(),
-                form.ClientName.Trim(),
                 form.Phone.Trim(),
                 email,
                 form.Address.Trim(),

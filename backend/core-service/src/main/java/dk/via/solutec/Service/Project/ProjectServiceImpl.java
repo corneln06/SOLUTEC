@@ -44,7 +44,6 @@ public class ProjectServiceImpl implements ProjectService {
 
         Project project = new Project();
         project.setName(request.name());
-        project.setClientName(request.clientName());
         project.setPhone(request.phone());
         project.setEmail(request.email());
         project.setAddress(request.address());

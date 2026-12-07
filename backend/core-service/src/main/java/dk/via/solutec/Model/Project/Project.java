@@ -23,7 +23,6 @@ public class Project {
     private Long id;
 
     private String name;
-    private String clientName;
     private String phone;
     private String email;
     private String address;

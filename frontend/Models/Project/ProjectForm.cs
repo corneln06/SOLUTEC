@@ -8,9 +8,6 @@ public class ProjectForm
     [StringLength(100, ErrorMessage = "Project name can be at most 100 characters.")]
     public string Name { get; set; } = "";
 
-    [Required(ErrorMessage = "Client name is required.")]
-    public string ClientName { get; set; } = "";
-
     [Required(ErrorMessage = "Client phone number is required.")]
     [Phone(ErrorMessage = "Please enter a valid phone number.")]
     public string Phone { get; set; } = "";
