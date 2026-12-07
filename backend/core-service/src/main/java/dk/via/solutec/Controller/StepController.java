@@ -2,6 +2,8 @@ package dk.via.solutec.Controller;
 
 import dk.via.solutec.DTOs.Step.CreateStepDto;
 import dk.via.solutec.DTOs.Step.UpdateStepDto;
+import dk.via.solutec.Model.Project.StageStatus;
+import dk.via.solutec.Model.Role;
 import dk.via.solutec.Model.Step;
 import dk.via.solutec.Service.Step.StepService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -55,5 +57,11 @@ public class StepController {
   public ResponseEntity<Void> delete(@PathVariable Long id) {
     stepService.deleteStep(id);
     return ResponseEntity.noContent().build();
+  }
+
+  @Operation(summary = "Get stages where role is involved based on steps")
+  @PostMapping("/role")
+  public List<StageStatus> getStagesWhereRoleIsIncluded(@RequestBody Role role){
+    return stepService.getStagesWhereRoleIsIncluded(role);
   }
 }
