@@ -1,0 +1,149 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using Solutec.Frontend.Models.Location
+@using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Services.Project
+@inject IProjectService ProjectService
+
+<Modal IsOpen="IsOpen"
+       Title="Edit project"
+       Subtitle="Change the client details, zone or deadline."
+       IsEdit="true"
+       Model="form"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Busy="busy"
+       Width="520px">
+    <div class="form-field">
+        <label for="editName">Project name</label>
+        <InputText id="editName" @bind-Value="form.Name" />
+        <ValidationMessage For="() => form.Name" />
+    </div>
+
+    <div class="form-row">
+        <div class="form-field">
+            <label for="editPhone">Client phone</label>
+            <InputText id="editPhone" @bind-Value="form.Phone" />
+            <ValidationMessage For="() => form.Phone" />
+        </div>
+        <div class="form-field">
+            <label for="editEmail">Client email</label>
+            <InputText id="editEmail" @bind-Value="form.Email" />
+            @if (emailError is not null)
+            {
+                <div class="validation-message">@emailError</div>
+            }
+        </div>
+    </div>
+
+    <div class="form-field">
+        <label for="editAddress">Site address</label>
+        <InputText id="editAddress" @bind-Value="form.Address" />
+        <ValidationMessage For="() => form.Address" />
+    </div>
+
+    <div class="form-row">
+        <div class="form-field">
+            <label for="editLocation">Location</label>
+            <InputSelect id="editLocation" @bind-Value="form.Location">
+                <option value="">Select a location</option>
+                @foreach (var location in Locations)
+                {
+                    <option value="@location.LocationName">@location.LocationName</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => form.Location" />
+        </div>
+        <div class="form-field">
+            <label for="editDeadline">Deadline</label>
+            <InputDate id="editDeadline" @bind-Value="form.ProjectDeadline" class="@(deadlineError is null ? "" : "invalid")" />
+            <ValidationMessage For="() => form.ProjectDeadline" />
+            @if (deadlineError is not null)
+            {
+                <div class="validation-message">@deadlineError</div>
+            }
+        </div>
+    </div>
+
+    @if (formError is not null)
+    {
+        <p class="modal-alert">@formError</p>
+    }
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter, EditorRequired] public ProjectDetailsDto Project { get; set; } = default!;
+    [Parameter] public List<LocationDto> Locations { get; set; } = new();
+    [Parameter] public EventCallback<string> OnSuccess { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ProjectForm form = new();
+    private bool busy;
+    private bool wasOpen;
+    private string? formError;
+    private string? emailError;
+    private string? deadlineError;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !wasOpen)
+        {
+            form = new ProjectForm
+            {
+                Name = Project.Name,
+                Phone = Project.Phone,
+                Email = Project.Email,
+                Address = Project.Address ?? "",
+                Location = Project.Location,
+                ProjectDeadline = Project.ProjectDeadline
+            };
+            formError = null;
+            emailError = null;
+            deadlineError = null;
+        }
+        wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        formError = null;
+        emailError = null;
+        deadlineError = null;
+
+        string? email = string.IsNullOrWhiteSpace(form.Email) ? null : form.Email.Trim();
+        if (email is not null && !new EmailAddressAttribute().IsValid(email))
+        {
+            emailError = "Please enter a valid email address.";
+            return;
+        }
+
+        if (form.ProjectDeadline <= Project.ProjectStart)
+        {
+            deadlineError = "Deadline must be after the start date.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            string name = form.Name.Trim();
+            await ProjectService.UpdateAsync(Project.Id, new UpdateProjectRequest(
+                name,
+                form.Phone.Trim(),
+                email,
+                form.Address.Trim(),
+                form.Location,
+                form.ProjectDeadline!.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)));
+            await OnSuccess.InvokeAsync($"Project {name} was updated.");
+        }
+        catch (ApiException ex)
+        {
+            formError = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

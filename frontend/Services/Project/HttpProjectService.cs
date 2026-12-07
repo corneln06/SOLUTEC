@@ -40,6 +40,12 @@ public class HttpProjectService : IProjectService
         var response = await SendAsync(() => http.PostAsJsonAsync($"{Url}/{projectId}/items", request));
         await EnsureSuccessAsync(response);
     }
+    
+    public async Task UpdateAsync(long id, UpdateProjectRequest request)
+    {
+        var response = await SendAsync(() => http.PutAsJsonAsync($"{Url}/{id}", request));
+        await EnsureSuccessAsync(response);
+    }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {

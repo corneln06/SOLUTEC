@@ -8,11 +8,12 @@ import jakarta.validation.constraints.NotNull;
 import java.util.Date;
 
 public record UpdateProjectDto(
-        @NotBlank String name,
-        @NotBlank String phone,
-        @Email String email,
-        @NotBlank String location,
-        @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectStart,
-        @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectDeadline,
-        @NotNull Boolean isAfterSale
+    @NotBlank String name,
+    @NotBlank String phone,
+    @Email String email,
+    @NotBlank String address,
+    @NotBlank String location,
+    @JsonFormat(pattern = "dd-MM-yyyy") Date projectStart,
+    @NotNull @JsonFormat(pattern = "dd-MM-yyyy") Date projectDeadline,
+    Boolean isAfterSale
 ) {}

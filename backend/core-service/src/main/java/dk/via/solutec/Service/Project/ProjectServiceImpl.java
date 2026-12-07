@@ -103,18 +103,23 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Project updateProject(Long id, UpdateProjectDto request) {
         Project project = getProjectById(id);
-        if (!request.projectDeadline().after(request.projectStart())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Project deadline must be after start date");
+        Date start = request.projectStart() != null ? request.projectStart() : project.getProjectStart();
+        if (!request.projectDeadline().after(start)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Deadline must be after the start date.");
         }
         Location location = locationRepository.findById(request.location())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Location not found"));
+
         project.setName(request.name());
         project.setPhone(request.phone());
         project.setEmail(request.email());
+        project.setAddress(request.address());
         project.setLocation(location);
-        project.setProjectStart(request.projectStart());
+        project.setProjectStart(start);
         project.setProjectDeadline(request.projectDeadline());
-        project.setIsAfterSale(request.isAfterSale());
+        if (request.isAfterSale() != null) {
+            project.setIsAfterSale(request.isAfterSale());
+        }
 
         return projectRepository.save(project);
     }
