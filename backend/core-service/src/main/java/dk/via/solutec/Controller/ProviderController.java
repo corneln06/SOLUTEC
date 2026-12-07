@@ -2,6 +2,7 @@ package dk.via.solutec.Controller;
 
 import dk.via.solutec.DTOs.Provider.CreateProviderDto;
 import dk.via.solutec.DTOs.Provider.ProviderDto;
+import dk.via.solutec.DTOs.Provider.UpdateProviderDto;
 import dk.via.solutec.Model.Provider;
 import dk.via.solutec.Service.Provider.ProviderService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,6 +39,13 @@ public class ProviderController {
         URI provider = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.getProviderName()).toUri();
         return ResponseEntity.created(provider).body(ProviderDto.from(created));
+    }
+
+    @Operation(summary = "Update a provider")
+    @PutMapping("/{provider}")
+    public ResponseEntity<Void> update(@PathVariable String provider, @RequestBody UpdateProviderDto request) {
+        providerService.updateProvider(provider, request);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Delete a provider")

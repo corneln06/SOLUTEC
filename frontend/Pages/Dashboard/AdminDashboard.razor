@@ -9,6 +9,7 @@
 @inject IProjectService ProjectService
 @inject ILocationService LocationService
 @inject IStepService StepService
+@inject NavigationManager Nav
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -72,7 +73,8 @@
                                  Zone="@project.Location.LocationName"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"
+                                 OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
                 }
 
@@ -96,7 +98,8 @@
                                  Zone="@project.Location.LocationName"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
+                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"
+                                 OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
                 }
                 
@@ -122,6 +125,7 @@
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
+                                  OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
                 }
             </div>
@@ -141,11 +145,12 @@
                 @foreach (var project in ByStage(StageStatus.CLOSURE))
                 {
 
-                    <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
-                                 Deadline="@project.ProjectDeadline"
-                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
+                <ProjectCard Client="@project.Name"
+                             Zone="@project.Location.LocationName"
+                             Deadline="@project.ProjectDeadline"
+                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
                 }
             </div>
@@ -165,11 +170,12 @@
                 @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
                 {
 
-                    <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
-                                 Deadline="@project.ProjectDeadline"
-                                 ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                                 IsOverdue="@IsOverdue(project.ProjectDeadline)"/>
+                <ProjectCard Client="@project.Name"
+                             Zone="@project.Location.LocationName"
+                             Deadline="@project.ProjectDeadline"
+                             ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
+                             IsOverdue="@isOverdue(project.ProjectDeadline)"
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
                 }
             </div>
@@ -190,7 +196,8 @@
                              Zone="@project.Location.LocationName"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
-                             IsOverdue="false"/>
+                             IsOverdue="false"
+                             OnClick="@(() => Nav.NavigateTo($"projects/{project.Id}"))"/>
 
             }
         </div>
