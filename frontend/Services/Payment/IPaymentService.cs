@@ -10,4 +10,5 @@ public interface IPaymentService
     Task<List<InstallmentDto>> GetInstallmentsAsync(long paymentPlanId);
     Task<InstallmentDto> AddInstallmentAsync(CreateInstallmentRequest request);
     Task UpdateInstallmentAsync(long installmentId, UpdateInstallmentRequest request);
+    Task DeleteInstallmentAsync(long installmentId);
 }

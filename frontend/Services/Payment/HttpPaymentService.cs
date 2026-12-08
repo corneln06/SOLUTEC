@@ -59,4 +59,8 @@ public class HttpPaymentService : IPaymentService
 
         return response;
     }
+    public async Task DeleteInstallmentAsync(long installmentId)
+    {
+        await SendAsync(() => http.DeleteAsync($"installments/{installmentId}"));
+    }
 }
