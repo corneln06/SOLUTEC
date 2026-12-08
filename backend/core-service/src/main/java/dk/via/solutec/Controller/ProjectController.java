@@ -2,6 +2,7 @@ package dk.via.solutec.Controller;
 
 
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
+import dk.via.solutec.DTOs.Project.ProjectDetailsDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Service.Project.ProjectService;
@@ -16,6 +17,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.security.Provider;
 import java.util.List;
+import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 
 @CrossOrigin("*")
 @RestController
@@ -32,11 +34,19 @@ public class ProjectController {
         return projectService.getAllProjects();
     }
 
-    @Operation(summary = "Get one project")
+
+    @Operation(summary = "Get one project with its items and steps")
     @GetMapping("/{id}")
-    public Project getById(@PathVariable Long id) {
-        return projectService.getProjectById(id);
+    public ProjectDetailsDto getById(@PathVariable Long id) {
+        return ProjectDetailsDto.from(projectService.getProjectById(id));
     }
+
+    //this is not used anywhere so i can use it to get the project by id and display it in the frontend with the details, uncomment if my idea doesnt work
+//    @Operation(summary = "Get one project")
+//    @GetMapping("/{id}")
+//    public Project getById(@PathVariable Long id) {
+//        return projectService.getProjectById(id);
+//    }
 
     @Operation(summary = "Create a project")
     @PostMapping
@@ -51,6 +61,12 @@ public class ProjectController {
     @PutMapping("/{id}")
     public Project update(@PathVariable Long id,@Valid @RequestBody UpdateProjectDto request) {
         return projectService.updateProject(id, request);
+    }
+
+    @Operation(summary = "Add an item to a project")
+    @PostMapping("/{id}/items")
+    public Project addItem(@PathVariable Long id, @Valid @RequestBody CreateProjectItemDto request) {
+        return projectService.addItem(id, request);
     }
 
     @Operation(summary = "Delete a project")

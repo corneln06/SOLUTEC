@@ -24,6 +24,6 @@ public class Admin extends Employee {
 
   @Override
   public List<StageStatus> getResponsibleFor() {
-    return List.of(StageStatus.values()); // admin can see and manage every stage
+    return List.of(StageStatus.values());
   }
 }

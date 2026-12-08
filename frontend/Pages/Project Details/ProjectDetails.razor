@@ -1,0 +1,267 @@
+@page "/projects/{Id:long}"
+@attribute [Authorize(Roles = "ADMIN")]
+@using System.Globalization
+@using Solutec.Frontend.Models.Location
+@using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Project
+@inject IProjectService ProjectService
+@inject ILocationService LocationService
+
+<PageTitle>@(project?.Name ?? "Project")</PageTitle>
+
+<SectionContent SectionName="page-title">Project details</SectionContent>
+
+<section class="page">
+    <nav class="breadcrumb">
+        <a href="dashboard">Dashboard</a>
+        <span>/</span>
+        <span>@(project?.Name ?? "Project")</span>
+    </nav>
+
+    @if (pageError is not null)
+    {
+        <p class="alert alert-error">@pageError</p>
+    }
+    else if (project is null)
+    {
+        <p class="empty">Loading project...</p>
+    }
+    else
+    {
+        @if (successMessage is not null)
+        {
+            <div class="page-success">@successMessage</div>
+        }
+
+        <div class="card header-card">
+            <div class="header-top">
+                <div class="title-row">
+                    <h2>@project.Name</h2>
+                    <span class="stage-badge">@StageName(project.Stage)</span>
+                    <span class="days-badge @(DaysLeft < 0 ? "days-overdue" : "")">@DaysLeftText</span>
+                </div>
+                <div class="header-actions">
+                    <button class="btn" @onclick="OpenEdit">Edit</button>
+                    @* TODO: needs its own use case; POST api/v1/projects/{id}/next-stage already exists *@
+                    <button class="btn btn-primary" disabled>Move to next stage →</button>
+                </div>
+            </div>
+
+            <div class="header-bottom">
+                <dl class="info">
+                    <div><dt>Phone</dt><dd>@project.Phone</dd></div>
+                    <div><dt>Email</dt><dd>@project.Email</dd></div>
+                    <div><dt>Site address</dt><dd>@(string.IsNullOrWhiteSpace(project.Address) ? "—" : project.Address)</dd></div>
+                    <div><dt>Location</dt><dd>@project.Location</dd></div>
+                    <div><dt>Deadline</dt><dd>@Date(project.ProjectDeadline)</dd></div>
+                </dl>
+                <p class="stage-hint">
+                    Unlocks when all @StageName(project.Stage) steps are done · @project.ItemsLeft @(project.ItemsLeft == 1 ? "item" : "items") left
+                </p>
+            </div>
+        </div>
+
+        <div class="panels">
+            <div class="card items-card">
+                <div class="items-header">
+                    <h3>Items</h3>
+                    <CountBadge Text="@project.Items.Count.ToString()" />
+                    @* TODO: adding items to an existing project has no use case yet *@
+                    <button class="btn add-item" disabled>+ Add Item</button>
+                </div>
+
+                @if (project.Items.Count == 0)
+                {
+                    <p class="empty">This project has no items.</p>
+                }
+                else
+                {
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>Item type</th>
+                                <th>Qty</th>
+                                <th>Progress</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in project.Items)
+                            {
+                                <tr @key="item.Id"
+                                    class="@(selected?.Id == item.Id ? "selected" : "")"
+                                    @onclick="() => selected = item">
+                                    <td class="item-name">@item.ItemName</td>
+                                    <td>@item.Amount</td>
+                                    <td>
+                                        @if (item.Completed)
+                                        {
+                                            <span class="done-badge">Completed</span>
+                                        }
+                                        else
+                                        {
+                                            <div class="progress-cell">
+                                                <ProgressBar Done="item.StepsDone" Total="item.StepsTotal" />
+                                                <span class="progress-text">@item.StepsDone/@item.StepsTotal</span>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+
+            <div class="card steps-card">
+                @if (selected is null)
+                {
+                    <p class="empty">Select an item to see its workflow.</p>
+                }
+                else
+                {
+                    <h3>@selected.ItemName</h3>
+                    <p class="steps-sub">Qty @selected.Amount</p>
+
+                    <div class="workflow-progress">
+                        <span>Workflow progress</span>
+                        <span class="workflow-count">@selected.StepsDone / @selected.StepsTotal steps</span>
+                    </div>
+                    <ProgressBar Done="selected.StepsDone" Total="selected.StepsTotal" Large="true" />
+
+                    @foreach (var group in StageGroups(selected))
+                    {
+                        <div class="stage-header">
+                            <span class="stage-title">@StageName(group.Stage)</span>
+                            <span class="stage-status @group.StatusClass">@group.Status</span>
+                        </div>
+                        <div class="steps">
+                            @foreach (var row in group.Rows)
+                            {
+                                <ProjectStepRow @key="row.Step.Id"
+                                                Number="row.Number"
+                                                Title="@row.Step.Title"
+                                                Role="@row.Step.RoleAssigned.ToString()"
+                                                State="row.State" />
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        <EditProjectModal IsOpen="editOpen"
+                          Project="project"
+                          Locations="locations"
+                          OnSuccess="ProjectUpdatedAsync"
+                          OnClose="() => editOpen = false" />
+    }
+</section>
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    private ProjectDetailsDto? project;
+    private ProjectDetailsItemDto? selected;
+    private string? pageError;
+    private string? successMessage;
+    private List<LocationDto> locations = new();
+    private bool editOpen;
+
+    private record StepRow(int Number, ProjectDetailsStepDto Step, ProjectStepRow.StepState State);
+    private record StageGroup(StageStatus Stage, List<StepRow> Rows, string Status, string StatusClass);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadProjectAsync();
+    }
+
+    private async Task LoadProjectAsync()
+    {
+        try
+        {
+            project = await ProjectService.GetByIdAsync(Id);
+            selected = project.Items.FirstOrDefault(i => i.Id == selected?.Id) ?? project.Items.FirstOrDefault();
+            pageError = null;
+        }
+        catch (ApiException ex)
+        {
+            pageError = ex.Message;
+            project = null;
+        }
+    }
+
+    private async Task OpenEdit()
+    {
+        successMessage = null;
+        try
+        {
+            locations = await LocationService.GetAllAsync();
+        }
+        catch (ApiException)
+        {
+            locations = new();
+        }
+        editOpen = true;
+    }
+
+    private async Task ProjectUpdatedAsync(string message)
+    {
+        editOpen = false;
+        successMessage = message;
+        await LoadProjectAsync();
+    }
+
+    // Days until the deadline; negative when overdue
+    private int DaysLeft => project is null
+        ? 0
+        : project.ProjectDeadline.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+
+    private string DaysLeftText => DaysLeft switch
+    {
+        < 0 => $"Overdue by {-DaysLeft} {(DaysLeft == -1 ? "day" : "days")}",
+        0 => "Due today",
+        1 => "1 day left",
+        _ => $"{DaysLeft} days left"
+    };
+
+    // Groups the item's steps by stage, in workflow order, and works out each step's state:
+    // completed = Done, the first not completed step = Next, everything after it = Locked.
+    private static List<StageGroup> StageGroups(ProjectDetailsItemDto item)
+    {
+        var nextStep = item.Steps.FirstOrDefault(s => s.IsCompleted != true);
+
+        var rows = item.Steps.Select((step, index) => new StepRow(
+            index + 1,
+            step,
+            step.IsCompleted == true ? ProjectStepRow.StepState.Done
+            : step.Id == nextStep?.Id ? ProjectStepRow.StepState.Next
+            : ProjectStepRow.StepState.Locked)).ToList();
+
+        return rows
+            .GroupBy(r => r.Step.Stage)
+            .OrderBy(g => g.Key)
+            .Select(g =>
+            {
+                var list = g.ToList();
+                bool allDone = list.All(r => r.State == ProjectStepRow.StepState.Done);
+                bool started = list.Any(r => r.State != ProjectStepRow.StepState.Locked);
+                return allDone ? new StageGroup(g.Key, list, "Done", "status-done")
+                    : started ? new StageGroup(g.Key, list, "In progress", "status-progress")
+                    : new StageGroup(g.Key, list, "Not started", "status-idle");
+            })
+            .ToList();
+    }
+
+    private static string StageName(StageStatus stage) => stage switch
+    {
+        StageStatus.PLANNING_AND_BUDGET => "Planning & budget",
+        StageStatus.BUILDING => "Building",
+        StageStatus.INSTALL => "Install",
+        StageStatus.CLOSURE => "Closure",
+        StageStatus.AFTERSERVICE => "Afterservice",
+        _ => stage.ToString()
+    };
+
+    private static string Date(DateOnly date) => date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+}

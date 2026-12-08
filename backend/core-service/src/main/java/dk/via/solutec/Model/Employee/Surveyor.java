@@ -24,6 +24,6 @@ public class Surveyor extends Employee {
 
   @Override
   public List<StageStatus> getResponsibleFor() {
-    return List.of(StageStatus.PLANNING_AND_BUDGET, StageStatus.INSTALL); // TODO: confirm with the group
+    return List.of(StageStatus.PLANNING_AND_BUDGET, StageStatus.INSTALL);
   }
 }
