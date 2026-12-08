@@ -36,14 +36,12 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @Transactional
     public Project createProject(CreateProjectDto request) {
-
-
-        if(!request.projectDeadline().after(request.projectStart()))
-        {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Project deadline must be after start date");
+        Date start = request.projectStart() != null ? request.projectStart() : new Date();
+        if (!request.projectDeadline().after(start)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Deadline must be a future date.");
         }
         Location location = locationRepository.findById(request.location())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Location not found"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Location not found"));
 
         Project project = new Project();
         project.setName(request.name());
@@ -51,34 +49,44 @@ public class ProjectServiceImpl implements ProjectService {
         project.setEmail(request.email());
         project.setAddress(request.address());
         project.setLocation(location);
-        project.setProjectStart(request.projectStart());
+        project.setProjectStart(start);
         project.setProjectDeadline(request.projectDeadline());
-        project.setIsAfterSale(request.isAfterSale());
+        project.setIsAfterSale(Boolean.TRUE.equals(request.isAfterSale()));
 
-        if (Boolean.TRUE.equals(project.getIsAfterSale())){
+        if (Boolean.TRUE.equals(project.getIsAfterSale())) {
             project.setState(new AfterServiceState());
-            project.setStage(StageStatus.AFTERSERVICE);
         }
 
-        for(CreateProjectItemDto itemRequest : request.items()) {
-            Item item = itemRepository.findById(itemRequest.itemId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
-
-           ProjectItem projectItem = new ProjectItem();
-           projectItem.setItem(item);
-           projectItem.setAmount(itemRequest.amount());
-           projectItem.setDateAdded(new Date());
-
-            for(Step step : item.getItemWorkflow())
-            {
-                projectItem.getSteps().add(new ProjectStep(step));
+        if (request.items() != null) {
+            for (CreateProjectItemDto itemRequest : request.items()) {
+                project.getItems().add(toProjectItem(itemRequest));
             }
-
-            project.getItems().add(projectItem);
         }
 
-       return  projectRepository.save(project);
+        return projectRepository.save(project);
+    }
 
+    @Override
+    @Transactional
+    public Project addItem(Long projectId, CreateProjectItemDto request) {
+        Project project = getProjectById(projectId);
+        project.getItems().add(toProjectItem(request));
+        return projectRepository.save(project);
+    }
+
+    private ProjectItem toProjectItem(CreateProjectItemDto request) {
+        Item item = itemRepository.findById(request.itemId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
+
+        ProjectItem projectItem = new ProjectItem();
+        projectItem.setItem(item);
+        projectItem.setAmount(request.amount());
+        projectItem.setDateAdded(new Date());
+
+        for (Step step : item.getItemWorkflow()) {
+            projectItem.getSteps().add(new ProjectStep(step));
+        }
+        return projectItem;
     }
 
     @Override
@@ -94,29 +102,32 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public Project getProjectById(Long id) {
         return projectRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
     }
 
     @Transactional
     @Override
     public Project updateProject(Long id, UpdateProjectDto request) {
         Project project = getProjectById(id);
-        if(!request.projectDeadline().after(request.projectStart()))
-        {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Project deadline must be after start date");
+        Date start = request.projectStart() != null ? request.projectStart() : project.getProjectStart();
+        if (!request.projectDeadline().after(start)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Deadline must be after the start date.");
         }
         Location location = locationRepository.findById(request.location())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Location not found"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Location not found"));
+
         project.setName(request.name());
         project.setPhone(request.phone());
         project.setEmail(request.email());
+        project.setAddress(request.address());
         project.setLocation(location);
-        project.setProjectStart(request.projectStart());
+        project.setProjectStart(start);
         project.setProjectDeadline(request.projectDeadline());
-        project.setIsAfterSale(request.isAfterSale());
+        if (request.isAfterSale() != null) {
+            project.setIsAfterSale(request.isAfterSale());
+        }
 
         return projectRepository.save(project);
-
     }
 
     @Override
@@ -130,9 +141,8 @@ public class ProjectServiceImpl implements ProjectService {
     public Project nextStage(Long id) {
         Project project = getProjectById(id);
         try {
-           project.nextStage();
-        }
-        catch (IllegalStateException e) {
+            project.nextStage();
+        } catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         return projectRepository.save(project);
@@ -144,8 +154,7 @@ public class ProjectServiceImpl implements ProjectService {
         Project project = getProjectById(id);
         try {
             project.previousStage();
-        }
-        catch (IllegalStateException e) {
+        } catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         return projectRepository.save(project);
