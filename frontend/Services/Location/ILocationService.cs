@@ -7,4 +7,5 @@ public interface ILocationService
     Task<List<LocationDto>> GetAllAsync();
     Task AddAsync(CreateLocationRequest request);
     Task UpdateAsync(string locationName, UpdateLocationRequest request);
+    Task DeleteAsync(string locationName);
 }
