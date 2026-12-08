@@ -17,4 +17,5 @@ public interface ProjectService {
     Project nextStage(Long id);
     Project previousStage(Long id);
     Project addItem(Long projectId, CreateProjectItemDto request);
+    Project completeStep(Long projectId, Long stepId, Long employeeId);
 }

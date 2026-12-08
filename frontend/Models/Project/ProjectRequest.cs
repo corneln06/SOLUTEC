@@ -22,3 +22,6 @@ public record UpdateProjectRequest(
     string Address,
     string Location,
     string ProjectDeadline);
+    
+    
+public record CompleteStepRequest(long EmployeeId);

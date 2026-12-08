@@ -1,6 +1,6 @@
 package dk.via.solutec.Controller;
 
-
+import dk.via.solutec.DTOs.Project.CompleteStepDto;
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.ProjectDetailsDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
@@ -67,6 +67,13 @@ public class ProjectController {
     @PostMapping("/{id}/items")
     public Project addItem(@PathVariable Long id, @Valid @RequestBody CreateProjectItemDto request) {
         return projectService.addItem(id, request);
+    }
+
+    @Operation(summary = "Mark a step of the project as completed")
+    @PostMapping("/{id}/steps/{stepId}/complete")
+    public ProjectDetailsDto completeStep(@PathVariable Long id, @PathVariable Long stepId,
+        @Valid @RequestBody CompleteStepDto request) {
+        return ProjectDetailsDto.from(projectService.completeStep(id, stepId, request.employeeId()));
     }
 
     @Operation(summary = "Delete a project")

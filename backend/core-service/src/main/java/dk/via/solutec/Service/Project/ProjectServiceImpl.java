@@ -4,9 +4,11 @@ import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Model.*;
+import dk.via.solutec.Model.Employee.Employee;
 import dk.via.solutec.Model.Project.AfterServiceState;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Model.Project.StageStatus;
+import dk.via.solutec.Repository.EmployeeRepository;
 import dk.via.solutec.Repository.ItemRepository;
 import dk.via.solutec.Repository.LocationRepository;
 import dk.via.solutec.Repository.ProjectRepository;
@@ -25,11 +27,14 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepository;
     private final LocationRepository locationRepository;
     private final ItemRepository itemRepository;
+    private final EmployeeRepository employeeRepository;
 
-    public ProjectServiceImpl(ProjectRepository projectRepository, LocationRepository locationRepository, ItemRepository itemRepository) {
+    public ProjectServiceImpl(ProjectRepository projectRepository, LocationRepository locationRepository,
+        ItemRepository itemRepository, EmployeeRepository employeeRepository) {
         this.projectRepository = projectRepository;
         this.locationRepository = locationRepository;
         this.itemRepository = itemRepository;
+        this.employeeRepository = employeeRepository;
     }
 
     @Override
@@ -152,5 +157,40 @@ public class ProjectServiceImpl implements ProjectService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         return projectRepository.save(project);
+    }
+
+    @Override
+    @Transactional
+    public Project completeStep(Long projectId, Long stepId, Long employeeId) {
+        Project project = getProjectById(projectId);
+        Employee employee = employeeRepository.findById(employeeId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        for (ProjectItem item : project.getItems()) {
+            List<ProjectStep> steps = item.getSteps();
+            for (int i = 0; i < steps.size(); i++) {
+                ProjectStep step = steps.get(i);
+                if (!step.getId().equals(stepId)) {
+                    continue;
+                }
+                if (Boolean.TRUE.equals(step.getIsCompleted())) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This step is already completed.");
+                }
+                for (int j = 0; j < i; j++) {
+                    if (!Boolean.TRUE.equals(steps.get(j).getIsCompleted())) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Previous steps must be completed first.");
+                    }
+                }
+                if (employee.getRole() != Role.ADMIN && employee.getRole() != step.getRoleAssigned()) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only complete steps assigned to your role.");
+                }
+
+                step.setIsCompleted(true);
+                step.setCompletedAt(new Date());
+                step.setCompletedBy(employee.getUserName());
+                return projectRepository.save(project);
+            }
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Step not found");
     }
 }

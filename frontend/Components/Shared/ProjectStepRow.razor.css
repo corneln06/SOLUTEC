@@ -8,6 +8,7 @@
   background: #ffffff;
 }
 .step-next {
+  align-items: flex-start;
   border-color: #2b5b8c;
   background: #eef4fa;
 }
@@ -58,3 +59,17 @@
   mask: var(--icon) no-repeat center / contain;
   --icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='11' width='16' height='10' rx='2'/><path d='M8 11V7a4 4 0 0 1 8 0v4'/></svg>");
 }
+
+.complete-btn {
+  margin-top: 8px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #2b5b8c;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.complete-btn:hover:not(:disabled) { background: #224a73; }
+.complete-btn:disabled { opacity: 0.6; cursor: default; }

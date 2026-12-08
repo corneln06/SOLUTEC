@@ -7,4 +7,6 @@ public record ProjectDetailsStepDto(long Id,
     string? Description,
     StageStatus Stage,
     Role RoleAssigned,
-    bool? IsCompleted);
+    bool? IsCompleted,
+    string? CompletedAt,
+    string? CompletedBy);
