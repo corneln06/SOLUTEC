@@ -3,6 +3,7 @@
 @* @attribute [Authorize(Roles = "ADMIN")] commented because I hide the create things buttons.*@
 @using System.Security.Claims
 @using Solutec.Frontend.Models.Location
+@using Solutec.Frontend.Models.PaymentPlan
 @using Solutec.Frontend.Models.Project
 @using Solutec.Frontend.Models.Workflow
 @using Solutec.Frontend.Services.Project
@@ -11,6 +12,7 @@
 @inject ILocationService LocationService
 @inject IStepService StepService
 @inject NavigationManager Nav
+@inject IPaymentService PaymentService
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -341,10 +343,21 @@
         projectModalOpen = true;
     }
 
-    private async Task ProjectCreatedAsync(string message)
+    private async Task ProjectCreatedAsync(ProjectCreatedResult result)
     {
         projectModalOpen = false;
-        successMessage = message;
+        successMessage = result.Message;
+
+        try
+        {
+            await PaymentService.CreatePaymentPlanAsync(
+                new CreatePaymentPlanRequest(result.Project.Id, 0, null));
+        }
+        catch (ApiException ex)
+        {
+            successMessage = $"{result.Message} But its payment plan could not be created: {ex.Message}";
+        }
+
         await LoadProjectsAsync();
     }
 }

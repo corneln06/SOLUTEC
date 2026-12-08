@@ -6,6 +6,7 @@
 @using Solutec.Frontend.Models.PaymentPlan
 @inject IPaymentService PaymentService
 
+
 <PageTitle>Payments</PageTitle>
 
 <div class="payments-page">
@@ -66,10 +67,6 @@
                                 @onclick="() => SelectPlanAsync(plan)">
                                 <td>
                                     <div class="project-name">@plan.ProjectName</div>
-                                    @if (!string.IsNullOrEmpty(plan.ClientName))
-                                    {
-                                        <div class="client-name">@plan.ClientName</div>
-                                    }
                                 </td>
                                 <td>
                                     <div class="progress-cell">

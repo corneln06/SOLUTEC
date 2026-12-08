@@ -10,8 +10,7 @@ public class FakeCoreProjectClient : ICoreProjectClient
         return Task.FromResult<ProjectSummary?>(new ProjectSummary
         {
             Id = projectId,
-            Name = $"Project {projectId}",
-            ClientName = "Test Client"
+            Name = $"Project {projectId}"
         });
     }
 
