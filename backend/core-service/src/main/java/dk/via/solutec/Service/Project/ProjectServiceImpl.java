@@ -7,7 +7,6 @@ import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Model.*;
 import dk.via.solutec.Model.Project.AfterServiceState;
 import dk.via.solutec.Model.Project.Project;
-import dk.via.solutec.Model.Project.StageStatus;
 import dk.via.solutec.Repository.ItemRepository;
 import dk.via.solutec.Repository.LocationRepository;
 import dk.via.solutec.Repository.ProjectRepository;
@@ -95,8 +94,33 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional
     public List<ProjectSummaryDto> getProjectSummaries() {
-        return projectRepository.findSummaries();
+        return projectRepository.findAll(Sort.by("projectDeadline")).stream()
+            .map(this::toSummary)
+            .toList();
+    }
+
+    private ProjectSummaryDto toSummary(Project project) {
+        List<ProjectStep> steps = project.getItems().stream()
+            .flatMap(item -> item.getSteps().stream())
+            .toList();
+
+        long stepsDone = steps.stream()
+            .filter(step -> Boolean.TRUE.equals(step.getIsCompleted()))
+            .count();
+
+        String locationName = project.getLocation() != null ? project.getLocation().getLocation() : null;
+
+        return new ProjectSummaryDto(
+            project.getId(),
+            project.getName(),
+            locationName,
+            project.getProjectDeadline(),
+            project.getIsAfterSale(),
+            project.getStage(),
+            stepsDone,
+            (long) steps.size());
     }
 
     @Override
