@@ -12,4 +12,5 @@ public interface IPaymentService
     Task UpdateInstallmentAsync(long installmentId, UpdateInstallmentRequest request);
     Task CreatePaymentPlanAsync(CreatePaymentPlanRequest request);
     Task DeleteInstallmentAsync(long installmentId);
+    Task UpdatePaymentPlanAsync(long paymentPlanId, UpdatePaymentPlanRequest request);
 }

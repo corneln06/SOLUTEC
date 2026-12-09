@@ -93,7 +93,10 @@
             {
                 <div class="panel-header">
                     <h2>@selected.ProjectName · Installments</h2>
-                    <button class="btn-outline" @onclick="AddInstallment">+ Add Installment</button>
+                    <div class="header-actions">
+                        <button class="btn-outline" @onclick="AddInstallment">+ Add Installment</button>
+                        <button class="btn-outline" @onclick="() => budgetOpen = true">Edit budget</button>
+                    </div>
                 </div>
 
                 <div class="panel-body">
@@ -166,8 +169,9 @@
                     </div>
                     <div>
                         <span class="summary-label">Outstanding amount</span>
-                        <span class="footer-value">@Money(installments.Where(i => !i.IsPaid).Sum(i => i.Amount + i.InterestAmount))</span>
+                        <span class="footer-value">@Money(selected.Outstanding)</span>
                     </div>
+                    
                 </div>
             }
         </div>
@@ -204,6 +208,13 @@
             <p class="modal-alert">@deleteError</p>
         }
     </Modal>
+    <BudgetModal IsOpen="budgetOpen"
+                 ProjectName="@selected?.ProjectName"
+                 BudgetWithoutTax="@(selected?.BudgetWithoutTax ?? 0)"
+                 TaxRate="@(selected?.TaxRate ?? 0)"
+                 Error="@budgetError"
+                 OnSave="SaveBudgetAsync"
+                 OnClose="() => budgetOpen = false" />
 </div>
 
 @code {
@@ -221,6 +232,9 @@
     private bool deleting;
     private string? deleteError;
 
+    private bool budgetOpen;
+    private string? budgetError;
+    
     private int DeleteNumber =>
         installmentToDelete is null ? 0 : installments.FindIndex(i => i.Id == installmentToDelete.Id) + 1;
 
@@ -360,4 +374,25 @@
     private static string Money(decimal value) => "€ " + value.ToString("N0", CultureInfo.InvariantCulture);
 
     private static string Date(DateOnly date) => date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    
+    private async Task SaveBudgetAsync(UpdatePaymentPlanRequest request)
+    {
+        if (selected is null) return;
+        budgetError = null;
+        try
+        {
+            await PaymentService.UpdatePaymentPlanAsync(selected.PaymentPlanId, request);
+            budgetOpen = false;
+
+            var id = selected.PaymentPlanId;
+            await LoadPlansAsync();
+            var refreshed = plans.FirstOrDefault(p => p.PaymentPlanId == id);
+            if (refreshed is not null)
+                await SelectPlanAsync(refreshed);
+        }
+        catch (ApiException ex)
+        {
+            budgetError = ex.Message;
+        }
+    }
 }

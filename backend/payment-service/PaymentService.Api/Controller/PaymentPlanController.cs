@@ -155,9 +155,10 @@ public class PaymentPlanController : ControllerBase
                     PaidCount = p.Installments.Count(i => i.IsPaid),
                     TotalCount = p.Installments.Count,
                     OverdueCount = p.Installments.Count(i => !i.IsPaid && i.DueDate < today),
-                    Outstanding = p.Installments
-                        .Where(i => !i.IsPaid)
-                        .Sum(i => (decimal?)(i.Amount + i.InterestAmount)) ?? 0
+                    BudgetWithoutTax = p.BudgetWithoutTax,
+                    TaxRate = p.TaxRate,
+                    Budget = p.BudgetWithoutTax * (1 + p.TaxRate),
+                    Paid = p.Installments.Where(i => i.IsPaid).Sum(i => (decimal?) i.Amount) ?? 0
                 })
                 .ToListAsync();
 
@@ -181,7 +182,11 @@ public class PaymentPlanController : ControllerBase
                     p.PaidCount,
                     p.TotalCount,
                     p.OverdueCount,
-                    p.Outstanding);
+                    p.BudgetWithoutTax,
+                    p.TaxRate,
+                    p.Budget,
+                    p.Paid,
+                    p.Budget - p.Paid);
             }).ToList();
 
             return Ok(result);

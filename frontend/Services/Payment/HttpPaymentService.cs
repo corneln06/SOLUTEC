@@ -69,4 +69,9 @@ public class HttpPaymentService : IPaymentService
     {
         await SendAsync(() => http.DeleteAsync($"installments/{installmentId}"));
     }
+
+    public async Task UpdatePaymentPlanAsync(long paymentPlanId, UpdatePaymentPlanRequest request)
+    {
+        await SendAsync(() => http.PutAsJsonAsync($"payment-plans/{paymentPlanId}", request));
+    }
 }

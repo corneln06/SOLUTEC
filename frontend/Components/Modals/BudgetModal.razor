@@ -1,0 +1,72 @@
+@using System.ComponentModel.DataAnnotations
+@using Solutec.Frontend.Models.PaymentPlan
+
+<Modal IsOpen="IsOpen"
+       Title="Edit budget"
+       Subtitle="@ProjectName"
+       PrimaryText="Save"
+       Model="form"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Busy="busy"
+       Width="400px">
+    <ChildContent>
+        <div class="form-field">
+            <label for="budget">Budget without tax (€)</label>
+            <InputNumber id="budget" @bind-Value="form.BudgetWithoutTax" />
+            <ValidationMessage For="() => form.BudgetWithoutTax" />
+        </div>
+
+        <p class="modal-info">
+            Budget with tax (@((TaxRate * 100).ToString("0.##"))%): € @(((form.BudgetWithoutTax ?? 0) * (1 + TaxRate)).ToString("N0", System.Globalization.CultureInfo.InvariantCulture))
+        </p>
+
+        @if (Error is not null)
+        {
+            <p class="modal-alert">@Error</p>
+        }
+    </ChildContent>
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public string? ProjectName { get; set; }
+    [Parameter] public decimal BudgetWithoutTax { get; set; }
+    [Parameter] public decimal TaxRate { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<UpdatePaymentPlanRequest> OnSave { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private class BudgetForm
+    {
+        [Required(ErrorMessage = "Enter a budget.")]
+        [Range(0, 100_000_000, ErrorMessage = "Budget cannot be negative.")]
+        public decimal? BudgetWithoutTax { get; set; }
+    }
+
+    private BudgetForm form = new();
+    private bool busy;
+    private bool wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        
+        if (IsOpen && !wasOpen)
+            form = new BudgetForm { BudgetWithoutTax = BudgetWithoutTax };
+        wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            await OnSave.InvokeAsync(new UpdatePaymentPlanRequest(form.BudgetWithoutTax!.Value));
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
