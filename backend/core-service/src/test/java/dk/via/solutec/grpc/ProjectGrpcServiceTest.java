@@ -4,6 +4,7 @@ import com.solutec.core.grpc.GetProjectRequest;
 import com.solutec.core.grpc.GetProjectsRequest;
 import com.solutec.core.grpc.GetProjectsResponse;
 import com.solutec.core.grpc.ProjectSummary;
+import dk.via.solutec.Repository.ProjectRepository;
 import io.grpc.stub.StreamObserver;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ProjectGrpcServiceTest {
 
-    private final ProjectGrpcService grpcService = new ProjectGrpcService();
+    private ProjectRepository projectRepository;
+    private final ProjectGrpcService grpcService = new ProjectGrpcService(projectRepository);
 
     private static class Collector<T> implements StreamObserver<T> {
         private final List<T> values = new ArrayList<>();
@@ -82,6 +84,5 @@ class ProjectGrpcServiceTest {
         grpcService.getProject(GetProjectRequest.newBuilder().setProjectId(7).build(), observer);
 
         assertFalse(observer.values.get(0).getName().isBlank());
-        assertFalse(observer.values.get(0).getClientName().isBlank());
     }
 }

@@ -2,13 +2,13 @@ package dk.via.solutec.Service.Project;
 
 import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
+import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
 import dk.via.solutec.Model.*;
 import dk.via.solutec.Model.Employee.Employee;
 import dk.via.solutec.Model.Project.AfterServiceState;
 import dk.via.solutec.Model.Project.Project;
-import dk.via.solutec.Model.Project.StageStatus;
 import dk.via.solutec.Repository.EmployeeRepository;
 import dk.via.solutec.Repository.ItemRepository;
 import dk.via.solutec.Repository.LocationRepository;
@@ -104,6 +104,36 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public List<Project> getAllProjects() {
         return projectRepository.findAll(Sort.by("projectDeadline"));
+    }
+
+    @Override
+    @Transactional
+    public List<ProjectSummaryDto> getProjectSummaries() {
+        return projectRepository.findAll(Sort.by("projectDeadline")).stream()
+            .map(this::toSummary)
+            .toList();
+    }
+
+    private ProjectSummaryDto toSummary(Project project) {
+        List<ProjectStep> steps = project.getItems().stream()
+            .flatMap(item -> item.getSteps().stream())
+            .toList();
+
+        long stepsDone = steps.stream()
+            .filter(step -> Boolean.TRUE.equals(step.getIsCompleted()))
+            .count();
+
+        String locationName = project.getLocation() != null ? project.getLocation().getLocation() : null;
+
+        return new ProjectSummaryDto(
+            project.getId(),
+            project.getName(),
+            locationName,
+            project.getProjectDeadline(),
+            project.getIsAfterSale(),
+            project.getStage(),
+            stepsDone,
+            (long) steps.size());
     }
 
     @Override

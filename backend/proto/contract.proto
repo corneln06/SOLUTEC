@@ -26,5 +26,6 @@ message GetProjectsResponse {
 message ProjectSummary {
   int64 id = 1;
   string name = 2;
-  string client_name = 3;
+  reserved 3;
+  reserved "client_name";
 }

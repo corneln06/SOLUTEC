@@ -26,6 +26,10 @@ public class PaymentPlanController : ControllerBase
     public async Task<ActionResult<PaymentPlanDto>> CreatePaymentPlanAsync(
         [FromBody] CreatePaymentPlanDto request)
     {
+        bool planExists = await paymentPlanRepository.GetAllPaymentPlans()
+            .AnyAsync(p => p.ProjectId == request.ProjectId);
+        if (planExists)
+            return Conflict($"Project {request.ProjectId} already has a payment plan.");
         try
         {
             if (await coreProjectClient.GetProjectAsync(request.ProjectId) is null)
@@ -49,9 +53,9 @@ public class PaymentPlanController : ControllerBase
             PaymentPlan created = await paymentPlanRepository.AddPaymentPlanAsync(paymentPlan);
             return Created($"/payment-plans/{created.Id}", ToDto(created));
         }
-        catch (Exception e)
+        catch (RpcException e)
         {
-            return StatusCode(500, e.Message);
+            return StatusCode(503, $"Core service is unavailable ({e.StatusCode}: {e.Status.Detail}).");
         }
     }
 
@@ -174,7 +178,6 @@ public class PaymentPlanController : ControllerBase
                     p.Id,
                     p.ProjectId,
                     project?.Name ?? $"Project {p.ProjectId}",
-                    project?.ClientName ?? "",
                     p.PaidCount,
                     p.TotalCount,
                     p.OverdueCount,

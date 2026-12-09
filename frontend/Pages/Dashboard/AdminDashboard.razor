@@ -3,6 +3,7 @@
 @* @attribute [Authorize(Roles = "ADMIN")] commented because I hide the create things buttons.*@
 @using System.Security.Claims
 @using Solutec.Frontend.Models.Location
+@using Solutec.Frontend.Models.PaymentPlan
 @using Solutec.Frontend.Models.Project
 @using Solutec.Frontend.Models.Workflow
 @using Solutec.Frontend.Services.Project
@@ -11,6 +12,7 @@
 @inject ILocationService LocationService
 @inject IStepService StepService
 @inject NavigationManager Nav
+@inject IPaymentService PaymentService
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -69,7 +71,7 @@
                 @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -90,7 +92,7 @@
                 @foreach (var project in ByStage(StageStatus.BUILDING))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -111,7 +113,7 @@
                 @foreach (var project in ByStage(StageStatus.INSTALL))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -132,7 +134,7 @@
                 @foreach (var project in ByStage(StageStatus.CLOSURE))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -153,7 +155,7 @@
                 @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -172,7 +174,7 @@
             @foreach (var project in FilteredProjectsCompleted)
             {
                 <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
+                             Zone="@project.Location"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                              IsOverdue="false"
@@ -325,11 +327,11 @@
 
     private IEnumerable<ProjectDto> FilteredProjects =>
         (projects ?? new()).Where(p => (selectedZone == ""
-                                       || p.Location?.LocationName == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal));
+                                       || p.Location  == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal));
 
     private IEnumerable<ProjectDto> FilteredProjectsCompleted =>
         (projects ?? new()).Where(p => (selectedZone == ""
-                                        || p.Location?.LocationName == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal));
+                                        || p.Location == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal));
 
     private IEnumerable<ProjectDto> ByStage(StageStatus stage) =>
         FilteredProjects.Where(p => p.Stage == stage);
@@ -365,10 +367,21 @@
         projectModalOpen = true;
     }
 
-    private async Task ProjectCreatedAsync(string message)
+    private async Task ProjectCreatedAsync(ProjectCreatedResult result)
     {
         projectModalOpen = false;
-        successMessage = message;
+        successMessage = result.Message;
+
+        try
+        {
+            await PaymentService.CreatePaymentPlanAsync(
+                new CreatePaymentPlanRequest(result.Project.Id, 0, null));
+        }
+        catch (ApiException ex)
+        {
+            successMessage = $"{result.Message} But its payment plan could not be created: {ex.Message}";
+        }
+
         await LoadProjectsAsync();
     }
 }
