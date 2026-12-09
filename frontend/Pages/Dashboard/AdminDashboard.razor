@@ -69,7 +69,7 @@
                 @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -90,7 +90,7 @@
                 @foreach (var project in ByStage(StageStatus.BUILDING))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -111,7 +111,7 @@
                 @foreach (var project in ByStage(StageStatus.INSTALL))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -172,7 +172,7 @@
             @foreach (var project in FilteredProjectsCompleted)
             {
                 <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
+                             Zone="@project.Location"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                              IsOverdue="false"
