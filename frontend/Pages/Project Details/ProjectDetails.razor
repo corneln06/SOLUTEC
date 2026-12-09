@@ -68,7 +68,7 @@
                     <h3>Items</h3>
                     <CountBadge Text="@project.Items.Count.ToString()" />
                     @* TODO: adding items to an existing project has no use case yet *@
-                    <button class="btn add-item" disabled>+ Add Item</button>
+                    <button class="btn add-item" @onclick ="() => addItemOpen = true">+ Add Item</button>
                 </div>
 
                 @if (project.Items.Count == 0)
@@ -155,6 +155,12 @@
                           Locations="locations"
                           OnSuccess="ProjectUpdatedAsync"
                           OnClose="() => editOpen = false" />
+        
+        <AddItemModal IsOpen="addItemOpen"
+                      ProjectId="project.Id"
+                      ProjectName="@project.Name"
+                      OnSuccess="ItemAddedAsync"
+                      OnClose="() => addItemOpen = false" />
     }
 </section>
 
@@ -167,6 +173,16 @@
     private string? successMessage;
     private List<LocationDto> locations = new();
     private bool editOpen;
+    private bool addItemOpen;
+
+    private async Task ItemAddedAsync()
+    {
+        addItemOpen = false;
+        successMessage = "Item added. ";
+        await LoadProjectAsync();
+        selected = project?.Items.LastOrDefault();
+
+    }
 
     private record StepRow(int Number, ProjectDetailsStepDto Step, ProjectStepRow.StepState State);
     private record StageGroup(StageStatus Stage, List<StepRow> Rows, string Status, string StatusClass);
@@ -212,7 +228,7 @@
         await LoadProjectAsync();
     }
 
-    // Days until the deadline; negative when overdue
+    
     private int DaysLeft => project is null
         ? 0
         : project.ProjectDeadline.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
@@ -225,8 +241,7 @@
         _ => $"{DaysLeft} days left"
     };
 
-    // Groups the item's steps by stage, in workflow order, and works out each step's state:
-    // completed = Done, the first not completed step = Next, everything after it = Locked.
+    
     private static List<StageGroup> StageGroups(ProjectDetailsItemDto item)
     {
         var nextStep = item.Steps.FirstOrDefault(s => s.IsCompleted != true);
