@@ -201,10 +201,9 @@ public class ProjectServiceImpl implements ProjectService {
         if (Boolean.TRUE.equals(step.getIsCompleted())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This step is already completed.");
         }
-        for (int i = 0; i < position.index(); i++) {
-            if (!Boolean.TRUE.equals(position.steps().get(i).getIsCompleted())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Previous steps must be completed first.");
-            }
+        if (step.getStage().ordinal() > project.getStage().ordinal()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This step's stage has not started yet. Move the project to that stage first.");
         }
         if (employee.getRole() != Role.ADMIN && employee.getRole() != step.getRoleAssigned()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only complete steps assigned to your role.");

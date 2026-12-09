@@ -11,10 +11,10 @@
 
     <div class="body">
         <div class="title">@Title</div>
-        @if (State == StepState.Next)
-        {
-            <div class="sub">Next step</div>
-        }
+            @if (State == StepState.Next)
+    {
+        <div class="sub">Ready to complete</div>
+    }
         else if (State == StepState.Done)
         {
             <div class="sub sub-done">✓ @(CompletedText ?? "Completed")</div>
@@ -40,7 +40,7 @@
 
     @if (State == StepState.Locked)
     {
-        <span class="lock" title="Unlocks when the previous steps are done"></span>
+        <span class="lock" title="Unlocks when the project reaches this stage"></span>
     }
 </div>
 

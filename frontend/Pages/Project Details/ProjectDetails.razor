@@ -329,17 +329,15 @@
         _ => $"{DaysLeft} days left"
     };
 
-    // Groups the item's steps by stage, in workflow order, and works out each step's state:
-    // completed = Done, the first not completed step = Next, everything after it = Locked.
-    private static List<StageGroup> StageGroups(ProjectDetailsItemDto item)
+    // Groups the item's steps by stage and works out each step's state:
+    // completed = Done, not completed and in a stage the project has reached = Next, later stages = Locked.
+    private List<StageGroup> StageGroups(ProjectDetailsItemDto item)
     {
-        var nextStep = item.Steps.FirstOrDefault(s => s.IsCompleted != true);
-
         var rows = item.Steps.Select((step, index) => new StepRow(
             index + 1,
             step,
             step.IsCompleted == true ? ProjectStepRow.StepState.Done
-            : step.Id == nextStep?.Id ? ProjectStepRow.StepState.Next
+            : step.Stage <= project!.Stage ? ProjectStepRow.StepState.Next
             : ProjectStepRow.StepState.Locked)).ToList();
 
         return rows
