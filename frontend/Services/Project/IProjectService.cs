@@ -9,5 +9,6 @@ public interface IProjectService
     Task<ProjectCreatedDto> AddAsync(CreateProjectRequest request);
     Task AddItemAsync(long projectId, CreateProjectItemRequest request);
     Task UpdateAsync(long id, UpdateProjectRequest request);
-    
+    Task<ProjectDetailsDto> CompleteStepAsync(long projectId, long stepId, long employeeId);
+    Task<ProjectDetailsDto> UpdateStepAsync(long projectId, long stepId, UpdateProjectStepRequest request);
 }

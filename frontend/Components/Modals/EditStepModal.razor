@@ -1,0 +1,207 @@
+@using System.Globalization
+@using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Models.Provider
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Project
+@using Solutec.Frontend.Services.Provider
+@inject IProjectService ProjectService
+@inject IProviderService ProviderService
+
+<Modal IsOpen="IsOpen"
+       Title="Edit step"
+       Subtitle="@(Step is null ? "" : $"{Step.Title} · only this project is changed, not the workflow template.")"
+       IsEdit="true"
+       Model="form"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Busy="busy"
+       Width="520px">
+    <div class="form-field">
+        <label for="stepTitle">Title</label>
+        <InputText id="stepTitle" @bind-Value="form.Title" disabled="@(!CanEditTitle)" />
+        @if (titleError is not null)
+        {
+            <div class="validation-message">@titleError</div>
+        }
+        else if (!CanEditTitle)
+        {
+            <div class="field-hint">@(IsAdmin ? "Completed steps cannot be renamed." : "Only administrators can change the title.")</div>
+        }
+    </div>
+
+    <div class="form-row">
+        <div class="form-field">
+            <label for="stepRole">Role</label>
+            <InputSelect id="stepRole" @bind-Value="form.Role" disabled="@(!IsAdmin)">
+                @foreach (var (value, name) in RoleNames)
+                {
+                    <option value="@value">@name</option>
+                }
+            </InputSelect>
+            @if (!IsAdmin)
+            {
+                <div class="field-hint">Only administrators can change the role.</div>
+            }
+        </div>
+        <div class="form-field">
+            <label for="stepStart">Start date</label>
+            <InputDate id="stepStart" @bind-Value="form.StartDate" />
+        </div>
+    </div>
+
+    <div class="form-field">
+        <label for="newDate">Arriving and end dates</label>
+        <div class="date-picker">
+            <InputDate id="newDate" @bind-Value="newDate" />
+            <button type="button" class="add-date-btn" @onclick="AddDate">+ Add date</button>
+        </div>
+        @if (form.Dates.Count > 0)
+        {
+            <ul class="date-list">
+                @foreach (var date in form.Dates.OrderBy(d => d))
+                {
+                    <li>
+                        <span>@date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</span>
+                        <button type="button" class="remove-btn" title="Remove date" @onclick="() => form.Dates.Remove(date)">×</button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="form-field">
+        <label for="stepProvider">Provider</label>
+        <InputSelect id="stepProvider" @bind-Value="form.ProviderName">
+            <option value="">No provider</option>
+            @foreach (var provider in providers)
+            {
+                <option value="@provider.Provider">@provider.Provider</option>
+            }
+        </InputSelect>
+    </div>
+
+    @if (formError is not null)
+    {
+        <p class="modal-alert">@formError</p>
+    }
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public long ProjectId { get; set; }
+    [Parameter] public ProjectDetailsStepDto? Step { get; set; }
+    [Parameter] public bool IsAdmin { get; set; }
+    [Parameter] public long EmployeeId { get; set; }
+    [Parameter] public EventCallback<ProjectDetailsDto> OnSaved { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private class StepForm
+    {
+        public string Title { get; set; } = "";
+        public Role Role { get; set; }
+        public DateOnly? StartDate { get; set; }
+        public List<DateOnly> Dates { get; set; } = new();
+        public string ProviderName { get; set; } = "";
+    }
+
+    private static readonly List<(Role Value, string Name)> RoleNames = new()
+    {
+        (Role.SURVEYOR, "Surveyor"),
+        (Role.WORKSHOP, "Workshop employee"),
+        (Role.ADMIN, "Administrator")
+    };
+
+    private StepForm form = new();
+    private List<ProviderDto> providers = new();
+    private DateOnly? newDate;
+    private bool busy;
+    private bool wasOpen;
+    private string? formError;
+    private string? titleError;
+
+    private bool CanEditTitle => IsAdmin && Step?.IsCompleted != true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        bool opening = IsOpen && !wasOpen;
+        wasOpen = IsOpen;
+        if (!opening || Step is null) return;
+
+        form = new StepForm
+        {
+            Title = Step.Title,
+            Role = Step.RoleAssigned,
+            StartDate = ParseDate(Step.StartDate),
+            Dates = (Step.ArrivingAndEndDates ?? new())
+                .Select(ParseDate)
+                .Where(d => d is not null)
+                .Select(d => d!.Value)
+                .ToList(),
+            ProviderName = Step.ProviderName ?? ""
+        };
+        newDate = null;
+        formError = null;
+        titleError = null;
+
+        try
+        {
+            providers = await ProviderService.GetAllAsync();
+        }
+        catch (ApiException)
+        {
+            providers = new();
+        }
+    }
+
+    private static DateOnly? ParseDate(string? value) =>
+        DateOnly.TryParseExact(value, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : null;
+
+    private static string Format(DateOnly date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+
+    private void AddDate()
+    {
+        if (newDate is null) return;
+        if (!form.Dates.Contains(newDate.Value))
+            form.Dates.Add(newDate.Value);
+        newDate = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Step is null) return;
+        formError = null;
+        titleError = null;
+
+        string title = CanEditTitle ? form.Title.Trim() : Step.Title;
+        if (CanEditTitle && title.Length == 0)
+        {
+            titleError = "Step name is required.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var request = new UpdateProjectStepRequest(
+                EmployeeId,
+                title,
+                form.Role,
+                form.StartDate is null ? null : Format(form.StartDate.Value),
+                form.Dates.OrderBy(d => d).Select(Format).ToList(),
+                string.IsNullOrWhiteSpace(form.ProviderName) ? null : form.ProviderName);
+
+            var updated = await ProjectService.UpdateStepAsync(ProjectId, Step.Id, request);
+            await OnSaved.InvokeAsync(updated);
+        }
+        catch (ApiException ex)
+        {
+            formError = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
