@@ -134,7 +134,7 @@
                 @foreach (var project in ByStage(StageStatus.CLOSURE))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -155,7 +155,7 @@
                 @foreach (var project in ByStage(StageStatus.AFTERSERVICE))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -327,11 +327,11 @@
 
     private IEnumerable<ProjectDto> FilteredProjects =>
         (projects ?? new()).Where(p => (selectedZone == ""
-                                       || p.Location?.LocationName == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal));
+                                       || p.Location  == selectedZone) && !isCompleted(p.StepsDone, p.StepsTotal));
 
     private IEnumerable<ProjectDto> FilteredProjectsCompleted =>
         (projects ?? new()).Where(p => (selectedZone == ""
-                                        || p.Location?.LocationName == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal));
+                                        || p.Location == selectedZone) && isCompleted(p.StepsDone, p.StepsTotal));
 
     private IEnumerable<ProjectDto> ByStage(StageStatus stage) =>
         FilteredProjects.Where(p => p.Stage == stage);

@@ -59,9 +59,12 @@ public class HttpPaymentService : IPaymentService
 
         return response;
     }
+
     public async Task CreatePaymentPlanAsync(CreatePaymentPlanRequest request)
     {
         await SendAsync(() => http.PostAsJsonAsync("payment-plans", request));
+    }
+
     public async Task DeleteInstallmentAsync(long installmentId)
     {
         await SendAsync(() => http.DeleteAsync($"installments/{installmentId}"));

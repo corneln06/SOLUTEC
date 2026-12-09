@@ -295,7 +295,7 @@
                 false,
                 chosen.Select(c => new CreateProjectItemRequest(c.ItemId, c.Quantity)).ToList());
 
-            ProjectDto created = await ProjectService.AddAsync(request);
+            ProjectCreatedDto created = await ProjectService.AddAsync(request);
 
             string message = chosen.Count == 1
                 ? $"Project {name} was created with {chosen[0].Name} × {chosen[0].Quantity}."
