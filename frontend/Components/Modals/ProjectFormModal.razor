@@ -150,7 +150,7 @@
 @code {
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public List<LocationDto> Locations { get; set; } = new();
-    [Parameter] public EventCallback<string> OnCreated { get; set; }
+    [Parameter] public EventCallback<ProjectCreatedResult> OnCreated { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     private record ChosenItem(long ItemId, string Name, int Quantity);
@@ -295,10 +295,13 @@
                 false,
                 chosen.Select(c => new CreateProjectItemRequest(c.ItemId, c.Quantity)).ToList());
 
-            await ProjectService.AddAsync(request);
-            await OnCreated.InvokeAsync(chosen.Count == 1
+            ProjectDto created = await ProjectService.AddAsync(request);
+
+            string message = chosen.Count == 1
                 ? $"Project {name} was created with {chosen[0].Name} × {chosen[0].Quantity}."
-                : $"Project {name} was created with {chosen.Count} items.");
+                : $"Project {name} was created with {chosen.Count} items.";
+
+            await OnCreated.InvokeAsync(new ProjectCreatedResult(created, message));
         }
         catch (ApiException ex)
         {

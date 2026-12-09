@@ -143,11 +143,6 @@
   font-weight: 600;
 }
 
-.client-name {
-  font-size: 0.85rem;
-  color: #6b7280;
-}
-
 .progress-cell {
   display: flex;
   align-items: center;
