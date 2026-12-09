@@ -143,9 +143,14 @@
                                         </td>
                                         <td>@(installment.PaidDate is null ? "—" : Date(installment.PaidDate.Value))</td>
                                         <td>
-                                            <button class="icon-btn" title="Edit" @onclick="() => EditInstallment(installment)">
-                                                <svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                                            </button>
+                                            <div class="row-actions">
+                                                <button class="icon-btn" title="Edit" @onclick="() => EditInstallment(installment)">
+                                                    <svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                                                </button>
+                                                <button class="icon-btn icon-btn-delete" title="Delete" @onclick="() => StartDelete(installment)">
+                                                    <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 }
@@ -176,6 +181,29 @@
                           Error="@modalError"
                           OnSave="SaveInstallmentAsync"
                           OnClose="CloseModal" />
+    <Modal IsOpen="installmentToDelete is not null"
+           Title="Delete installment"
+           PrimaryText="Yes, delete"
+           CancelText="No, go back"
+           BusyText="Deleting..."
+           Danger="true"
+           OnSubmit="ConfirmDeleteAsync"
+           OnClose="CancelDelete"
+           Busy="deleting"
+           Width="440px">
+        @if (installmentToDelete is not null)
+        {
+            <p>
+                Are you sure you want to delete <strong>installment #@DeleteNumber</strong>
+                (@Money(installmentToDelete.Amount), due @Date(installmentToDelete.DueDate))?
+                The outstanding amount will be recalculated.
+            </p>
+        }
+        @if (deleteError is not null)
+        {
+            <p class="modal-alert">@deleteError</p>
+        }
+    </Modal>
 </div>
 
 @code {
@@ -188,6 +216,14 @@
     private bool modalOpen;
     private InstallmentDto? editingInstallment;
     private string? modalError;
+    
+    private InstallmentDto? installmentToDelete;
+    private bool deleting;
+    private string? deleteError;
+
+    private int DeleteNumber =>
+        installmentToDelete is null ? 0 : installments.FindIndex(i => i.Id == installmentToDelete.Id) + 1;
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -271,6 +307,44 @@
         catch (ApiException ex)
         {
             modalError = ex.Message;
+        }
+    }
+    private void StartDelete(InstallmentDto installment)
+    {
+        deleteError = null;
+        installmentToDelete = installment;
+    }
+
+    private void CancelDelete()
+    {
+        installmentToDelete = null;
+        deleteError = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (installmentToDelete is null) return;
+
+        deleting = true;
+        deleteError = null;
+        try
+        {
+            long planId = installmentToDelete.PaymentPlanId;
+            await PaymentService.DeleteInstallmentAsync(installmentToDelete.Id);
+            installmentToDelete = null;
+
+            await LoadPlansAsync();
+            var refreshed = plans.FirstOrDefault(p => p.PaymentPlanId == planId);
+            if (refreshed is not null)
+                await SelectPlanAsync(refreshed);
+        }
+        catch (ApiException ex)
+        {
+            deleteError = ex.Message;
+        }
+        finally
+        {
+            deleting = false;
         }
     }
 

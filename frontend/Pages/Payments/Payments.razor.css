@@ -254,3 +254,12 @@
   background: #fdecea;
   color: #c62828;
 }
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.icon-btn-delete:hover {
+  color: #c62828;
+}

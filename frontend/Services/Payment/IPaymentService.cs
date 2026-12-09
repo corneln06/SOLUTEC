@@ -11,4 +11,5 @@ public interface IPaymentService
     Task<InstallmentDto> AddInstallmentAsync(CreateInstallmentRequest request);
     Task UpdateInstallmentAsync(long installmentId, UpdateInstallmentRequest request);
     Task CreatePaymentPlanAsync(CreatePaymentPlanRequest request);
+    Task DeleteInstallmentAsync(long installmentId);
 }

@@ -71,7 +71,7 @@
                 @foreach (var project in ByStage(StageStatus.PLANNING_AND_BUDGET))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -92,7 +92,7 @@
                 @foreach (var project in ByStage(StageStatus.BUILDING))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -113,7 +113,7 @@
                 @foreach (var project in ByStage(StageStatus.INSTALL))
                 {
                     <ProjectCard Client="@project.Name"
-                                 Zone="@project.Location.LocationName"
+                                 Zone="@project.Location"
                                  Deadline="@project.ProjectDeadline"
                                  ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                                  IsOverdue="@IsOverdue(project.ProjectDeadline)"
@@ -174,7 +174,7 @@
             @foreach (var project in FilteredProjectsCompleted)
             {
                 <ProjectCard Client="@project.Name"
-                             Zone="@project.Location.LocationName"
+                             Zone="@project.Location"
                              Deadline="@project.ProjectDeadline"
                              ItemsDone="@project.StepsDone" ItemsTotal="@project.StepsTotal"
                              IsOverdue="false"
@@ -182,6 +182,11 @@
             }
         </div>
     </div>
+  
+    <ProjectFormModal IsOpen="projectModalOpen"
+                      Locations="locations"
+                      OnCreated="ProjectCreatedAsync"
+                      OnClose="() => projectModalOpen = false" />
 
     <LocationFormModal IsOpen="modalOpen"
                        Location="editingLocation"
@@ -190,12 +195,12 @@
                        OnSave="SaveLocationAsync"
                        OnEditExisting="EditZone"
                        OnAddNew="AddZone"
-                       OnClose="CloseModal" />
-
-    <ProjectFormModal IsOpen="projectModalOpen"
-                      Locations="locations"
-                      OnCreated="ProjectCreatedAsync"
-                      OnClose="() => projectModalOpen = false" />
+                       OnClose="CloseModal"
+                       OnDelete="DeleteLocationAsync" />
+    @if (successMessage is not null)
+    {
+        <div class="page-success">@successMessage</div>
+    }
 </section>
 
 @code {
@@ -242,6 +247,25 @@
         modalError = null;
         successMessage = null;
         modalOpen = true;
+    }
+    
+    private async Task DeleteLocationAsync(LocationDto location)
+    {
+        modalError = null;
+        try
+        {
+            await LocationService.DeleteAsync(location.LocationName);
+            successMessage = $"Location {location.LocationName} was deleted.";
+
+            if (editingLocation?.LocationName == location.LocationName)
+                editingLocation = null;
+
+            await LoadLocationsAsync();
+        }
+        catch (ApiException ex)
+        {
+            modalError = ex.Message;
+        }
     }
 
     private void CloseModal() => modalOpen = false;

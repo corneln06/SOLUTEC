@@ -28,15 +28,15 @@ builder.Services.AddHttpClient<IProviderService, HttpProviderService>(client =>
     client.BaseAddress = new Uri(builder.Configuration["Gateway:BaseUrl"]!);
     client.Timeout = TimeSpan.FromSeconds(10);
 });
-    // Employees (Users page), same base address as the auth service
-    builder.Services.AddHttpClient<IEmployeeService, HttpEmployeeService>(c =>
-        c.BaseAddress = new Uri(gatewayUrl));
-    builder.Services.AddHttpClient<IItemService, HttpItemService>(c =>
-        c.BaseAddress = new Uri(gatewayUrl));
-    builder.Services.AddHttpClient<IStepService, HttpStepService>(c =>
-        c.BaseAddress = new Uri(gatewayUrl));
-    builder.Services.AddHttpClient<IProjectService, HttpProjectService>(c =>
-        c.BaseAddress = new Uri(gatewayUrl));
+// Employees (Users page), same base address as the auth service
+builder.Services.AddHttpClient<IEmployeeService, HttpEmployeeService>(c =>
+    c.BaseAddress = new Uri(gatewayUrl));
+builder.Services.AddHttpClient<IItemService, HttpItemService>(c =>
+    c.BaseAddress = new Uri(gatewayUrl));
+builder.Services.AddHttpClient<IStepService, HttpStepService>(c =>
+    c.BaseAddress = new Uri(gatewayUrl));
+builder.Services.AddHttpClient<IProjectService, HttpProjectService>(c =>
+    c.BaseAddress = new Uri(gatewayUrl));
 builder.Services.AddScoped<SimpleAuthProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SimpleAuthProvider>());
 builder.Services.AddAuthorizationCore();

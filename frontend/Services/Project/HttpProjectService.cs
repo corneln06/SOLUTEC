@@ -20,26 +20,27 @@ public class HttpProjectService : IProjectService
         return await response.Content.ReadFromJsonAsync<List<ProjectDto>>() ?? new();
     }
 
-        public async Task<ProjectDetailsDto> GetByIdAsync(long id)
-        {
-            var response = await SendAsync(() => http.GetAsync($"{Url}/{id}"));
-            await EnsureSuccessAsync(response);
-            return (await response.Content.ReadFromJsonAsync<ProjectDetailsDto>())!;
-        }
-    
-        public async Task<ProjectDto> AddAsync(CreateProjectRequest request)
-        {
-            var response = await SendAsync(() => http.PostAsJsonAsync(Url, request));
-            await EnsureSuccessAsync(response);
-            return (await response.Content.ReadFromJsonAsync<ProjectDto>())!;
-        }
+    public async Task<ProjectDetailsDto> GetByIdAsync(long id)
+    {
+        var response = await SendAsync(() => http.GetAsync($"{Url}/{id}"));
+        await EnsureSuccessAsync(response);
+        return (await response.Content.ReadFromJsonAsync<ProjectDetailsDto>())!;
+    }
+
+    public async Task<ProjectCreatedDto> AddAsync(CreateProjectRequest request)
+    {
+        var response = await SendAsync(() => http.PostAsJsonAsync(Url, request));
+        await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<ProjectCreatedDto>()
+               ?? throw new ApiException("The project could not be created. Please try again.");
+    }
 
     public async Task AddItemAsync(long projectId, CreateProjectItemRequest request)
     {
         var response = await SendAsync(() => http.PostAsJsonAsync($"{Url}/{projectId}/items", request));
         await EnsureSuccessAsync(response);
     }
-    
+
     public async Task UpdateAsync(long id, UpdateProjectRequest request)
     {
         var response = await SendAsync(() => http.PutAsJsonAsync($"{Url}/{id}", request));

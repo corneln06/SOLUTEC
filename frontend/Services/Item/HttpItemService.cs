@@ -37,7 +37,7 @@ public class HttpItemService : IItemService
         var response = await SendAsync(() => http.DeleteAsync($"{Url}/{id}"));
         await EnsureSuccessAsync(response);
     }
-    
+
     public async Task<List<ItemDto>> GetAllTemplatesAsync()
     {
         var response = await SendAsync(() => http.GetAsync($"{Url}/templates"));

@@ -33,6 +33,7 @@ else
 {
     builder.Services.AddGrpcClient<ProjectService.ProjectServiceClient>(options =>
     {
+        var coreAddress = builder.Configuration["CoreGrpc:Address"];
         options.Address = new Uri(coreAddress ?? "http://localhost:9090");
     });
     builder.Services.AddScoped<ICoreProjectClient, GrpcCoreProjectClient>();
