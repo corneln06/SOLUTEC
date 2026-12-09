@@ -155,8 +155,10 @@
                                                 CompletedText="@CompletedText(row.Step)"
                                                 CanComplete="CanComplete(row.Step)"
                                                 Busy="completingStepId == row.Step.Id"
-                                                OnComplete="() => CompleteStepAsync(row.Step)" />
-                            }
+                                                OnComplete="() => CompleteStepAsync(row.Step)"
+                                                DetailsText="@DetailsText(row.Step)"
+                                                CanEdit="CanComplete(row.Step)"
+                                                OnEdit="() => OpenStepEdit(row.Step)" />                            }
                         </div>
                     }
                 }
@@ -168,6 +170,15 @@
                           Locations="locations"
                           OnSuccess="ProjectUpdatedAsync"
                           OnClose="() => editOpen = false" />
+        
+        
+        <EditStepModal IsOpen="stepEditOpen"
+                       ProjectId="Id"
+                       Step="editingStep"
+                       IsAdmin="IsAdmin"
+                       EmployeeId="userId"
+                       OnSaved="StepSavedAsync"
+                       OnClose="() => stepEditOpen = false" />
     }
 </section>
 
@@ -182,6 +193,8 @@
     private bool editOpen;
     private string? stepError;
     private long? completingStepId;
+    private bool stepEditOpen;
+    private ProjectDetailsStepDto? editingStep;
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private ClaimsPrincipal user = new();
@@ -266,6 +279,42 @@
             completingStepId = null;
         }
     }
+    
+    private void OpenStepEdit(ProjectDetailsStepDto step)
+    {
+        stepError = null;
+        successMessage = null;
+        editingStep = step;
+        stepEditOpen = true;
+    }
+
+    private Task StepSavedAsync(ProjectDetailsDto updated)
+    {
+        stepEditOpen = false;
+        project = updated;
+        selected = project.Items.FirstOrDefault(i => i.Id == selected?.Id) ?? project.Items.FirstOrDefault();
+        successMessage = $"Step {editingStep?.Title} was updated.";
+        return Task.CompletedTask;
+    }
+
+    private static string? DetailsText(ProjectDetailsStepDto step)
+    {
+        var parts = new List<string>();
+        if (TryParseDate(step.StartDate, out var start))
+            parts.Add($"Starts {start.ToString("dd MMM", CultureInfo.InvariantCulture)}");
+        var dates = (step.ArrivingAndEndDates ?? new())
+            .Select(d => TryParseDate(d, out var date) ? date.ToString("dd MMM", CultureInfo.InvariantCulture) : null)
+            .Where(d => d is not null)
+            .ToList();
+        if (dates.Count > 0)
+            parts.Add($"Dates: {string.Join(", ", dates)}");
+        if (!string.IsNullOrWhiteSpace(step.ProviderName))
+            parts.Add($"Provider: {step.ProviderName}");
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private static bool TryParseDate(string? value, out DateOnly date) =>
+        DateOnly.TryParseExact(value, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 
     // Days until the deadline; negative when overdue
     private int DaysLeft => project is null

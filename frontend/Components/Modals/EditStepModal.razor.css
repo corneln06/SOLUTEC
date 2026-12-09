@@ -1,0 +1,53 @@
+.date-picker {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.add-date-btn {
+    padding: 8px 14px;
+    border: 1px solid #2b5b8c;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #2b5b8c;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.add-date-btn:hover {
+    background: #e8eef5;
+}
+
+.date-list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.date-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.date-list li:last-child {
+    border-bottom: none;
+}
+
+.remove-btn {
+    border: none;
+    background: none;
+    font-size: 1.1rem;
+    line-height: 1;
+    color: #9ca3af;
+    cursor: pointer;
+}
+
+.remove-btn:hover {
+    color: #d32f2f;
+}

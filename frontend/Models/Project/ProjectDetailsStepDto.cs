@@ -9,4 +9,7 @@ public record ProjectDetailsStepDto(long Id,
     Role RoleAssigned,
     bool? IsCompleted,
     string? CompletedAt,
-    string? CompletedBy);
+    string? CompletedBy,
+    string? StartDate,
+    List<string>? ArrivingAndEndDates,
+    string? ProviderName);

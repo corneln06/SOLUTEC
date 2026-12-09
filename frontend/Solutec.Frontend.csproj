@@ -33,4 +33,10 @@
     <None Include="wwwroot\Images\solutec-logo.svg" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Update="Components\Modals\EditStepModal.razor.css">
+      <DependentUpon>EditStepModal.razor</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
 </Project>

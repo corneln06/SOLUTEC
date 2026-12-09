@@ -49,6 +49,7 @@
   color: #6b7280;
 }
 .sub-done { color: #2e7d32; }
+.details { color: #4b5563; }
 
 .lock {
   width: 16px;
@@ -73,3 +74,16 @@
 }
 .complete-btn:hover:not(:disabled) { background: #224a73; }
 .complete-btn:disabled { opacity: 0.6; cursor: default; }
+
+.edit-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.edit-btn:hover { background: #f3f4f6; }

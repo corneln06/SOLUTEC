@@ -1,3 +1,5 @@
+using Solutec.Frontend.Models.Workflow;
+
 namespace Solutec.Frontend.Models.Project;
 
 public record CreateProjectRequest(
@@ -14,7 +16,6 @@ public record CreateProjectItemRequest(long ItemId, int Amount);
 
 public record ProjectCreatedDto(long Id, string Name);
 
-
 public record UpdateProjectRequest(
     string Name,
     string Phone,
@@ -22,6 +23,13 @@ public record UpdateProjectRequest(
     string Address,
     string Location,
     string ProjectDeadline);
-    
-    
+
 public record CompleteStepRequest(long EmployeeId);
+
+public record UpdateProjectStepRequest(
+    long EmployeeId,
+    string Title,
+    Role RoleAssigned,
+    string? StartDate,
+    List<string> ArrivingAndEndDates,
+    string? ProviderName);

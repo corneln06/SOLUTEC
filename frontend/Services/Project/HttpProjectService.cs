@@ -54,6 +54,13 @@ public class HttpProjectService : IProjectService
         await EnsureSuccessAsync(response);
         return (await response.Content.ReadFromJsonAsync<ProjectDetailsDto>())!;
     }
+    
+    public async Task<ProjectDetailsDto> UpdateStepAsync(long projectId, long stepId, UpdateProjectStepRequest request)
+    {
+        var response = await SendAsync(() => http.PutAsJsonAsync($"{Url}/{projectId}/steps/{stepId}", request));
+        await EnsureSuccessAsync(response);
+        return (await response.Content.ReadFromJsonAsync<ProjectDetailsDto>())!;
+    }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {

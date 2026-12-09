@@ -3,6 +3,7 @@ package dk.via.solutec.Service.Project;
 import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
+import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
 import dk.via.solutec.Model.*;
 import dk.via.solutec.Model.Employee.Employee;
 import dk.via.solutec.Model.Project.AfterServiceState;
@@ -12,12 +13,16 @@ import dk.via.solutec.Repository.EmployeeRepository;
 import dk.via.solutec.Repository.ItemRepository;
 import dk.via.solutec.Repository.LocationRepository;
 import dk.via.solutec.Repository.ProjectRepository;
+import dk.via.solutec.Repository.ProviderRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -28,13 +33,16 @@ public class ProjectServiceImpl implements ProjectService {
     private final LocationRepository locationRepository;
     private final ItemRepository itemRepository;
     private final EmployeeRepository employeeRepository;
+    private final ProviderRepository providerRepository;
 
     public ProjectServiceImpl(ProjectRepository projectRepository, LocationRepository locationRepository,
-        ItemRepository itemRepository, EmployeeRepository employeeRepository) {
+        ItemRepository itemRepository, EmployeeRepository employeeRepository,
+        ProviderRepository providerRepository) {
         this.projectRepository = projectRepository;
         this.locationRepository = locationRepository;
         this.itemRepository = itemRepository;
         this.employeeRepository = employeeRepository;
+        this.providerRepository = providerRepository;
     }
 
     @Override
@@ -159,38 +167,119 @@ public class ProjectServiceImpl implements ProjectService {
         return projectRepository.save(project);
     }
 
+    private record StepPosition(List<ProjectStep> steps, int index) {
+        ProjectStep step() {
+            return steps.get(index);
+        }
+    }
+
+    private StepPosition findStep(Project project, Long stepId) {
+        for (ProjectItem item : project.getItems()) {
+            List<ProjectStep> steps = item.getSteps();
+            for (int i = 0; i < steps.size(); i++) {
+                if (steps.get(i).getId().equals(stepId)) {
+                    return new StepPosition(steps, i);
+                }
+            }
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Step not found");
+    }
+
+    private Employee findEmployee(Long employeeId) {
+        return employeeRepository.findById(employeeId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
     @Override
     @Transactional
     public Project completeStep(Long projectId, Long stepId, Long employeeId) {
         Project project = getProjectById(projectId);
-        Employee employee = employeeRepository.findById(employeeId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        Employee employee = findEmployee(employeeId);
+        StepPosition position = findStep(project, stepId);
+        ProjectStep step = position.step();
 
-        for (ProjectItem item : project.getItems()) {
-            List<ProjectStep> steps = item.getSteps();
-            for (int i = 0; i < steps.size(); i++) {
-                ProjectStep step = steps.get(i);
-                if (!step.getId().equals(stepId)) {
-                    continue;
-                }
-                if (Boolean.TRUE.equals(step.getIsCompleted())) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This step is already completed.");
-                }
-                for (int j = 0; j < i; j++) {
-                    if (!Boolean.TRUE.equals(steps.get(j).getIsCompleted())) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Previous steps must be completed first.");
-                    }
-                }
-                if (employee.getRole() != Role.ADMIN && employee.getRole() != step.getRoleAssigned()) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only complete steps assigned to your role.");
-                }
-
-                step.setIsCompleted(true);
-                step.setCompletedAt(new Date());
-                step.setCompletedBy(employee.getUserName());
-                return projectRepository.save(project);
+        if (Boolean.TRUE.equals(step.getIsCompleted())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This step is already completed.");
+        }
+        for (int i = 0; i < position.index(); i++) {
+            if (!Boolean.TRUE.equals(position.steps().get(i).getIsCompleted())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Previous steps must be completed first.");
             }
         }
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Step not found");
+        if (employee.getRole() != Role.ADMIN && employee.getRole() != step.getRoleAssigned()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only complete steps assigned to your role.");
+        }
+
+        step.setIsCompleted(true);
+        step.setCompletedAt(new Date());
+        step.setCompletedBy(employee.getUserName());
+        return projectRepository.save(project);
+    }
+
+    @Override
+    @Transactional
+    public Project updateStep(Long projectId, Long stepId, UpdateProjectStepDto request) {
+        Project project = getProjectById(projectId);
+        Employee employee = findEmployee(request.employeeId());
+        StepPosition position = findStep(project, stepId);
+        ProjectStep step = position.step();
+        boolean isAdmin = employee.getRole() == Role.ADMIN;
+
+        if (!isAdmin && employee.getRole() != step.getRoleAssigned()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only edit steps assigned to your role.");
+        }
+
+        String title = request.title() == null ? step.getTitle() : request.title().trim();
+        if (title != null && !title.equals(step.getTitle())) {
+            if (!isAdmin) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only administrators can change the title of a step.");
+            }
+            if (Boolean.TRUE.equals(step.getIsCompleted())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The title of a completed step cannot be changed.");
+            }
+            if (title.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Step name is required.");
+            }
+            for (ProjectStep other : position.steps()) {
+                if (other != step && other.getTitle() != null && other.getTitle().trim().equalsIgnoreCase(title)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Step names must be unique.");
+                }
+            }
+        }
+
+        Role role = request.roleAssigned() == null ? step.getRoleAssigned() : request.roleAssigned();
+        if (role != step.getRoleAssigned() && !isAdmin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only administrators can change the role of a step.");
+        }
+
+        Provider provider = null;
+        if (request.providerName() != null && !request.providerName().isBlank()) {
+            provider = providerRepository.findById(request.providerName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Provider not found"));
+        }
+
+        step.setTitle(title);
+        step.setRoleAssigned(role);
+        step.setStartDate(request.startDate());
+        step.setArrivingAndEndDates(parseDates(request.arrivingAndEndDates()));
+        step.setProvider(provider);
+        return projectRepository.save(project);
+    }
+
+    private static List<Date> parseDates(List<String> values) {
+        List<Date> dates = new ArrayList<>();
+        if (values == null) {
+            return dates;
+        }
+        SimpleDateFormat format = new SimpleDateFormat("dd-MM-yyyy");
+        format.setLenient(false);
+        for (String value : values) {
+            try {
+                dates.add(format.parse(value));
+            } catch (ParseException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dates must be in the format dd-MM-yyyy.");
+            }
+        }
+        return dates;
     }
 }

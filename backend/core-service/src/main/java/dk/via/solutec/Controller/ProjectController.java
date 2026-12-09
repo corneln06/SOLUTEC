@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
 
 import java.net.URI;
 import java.security.Provider;
@@ -74,6 +75,13 @@ public class ProjectController {
     public ProjectDetailsDto completeStep(@PathVariable Long id, @PathVariable Long stepId,
         @Valid @RequestBody CompleteStepDto request) {
         return ProjectDetailsDto.from(projectService.completeStep(id, stepId, request.employeeId()));
+    }
+
+    @Operation(summary = "Update a step of the project")
+    @PutMapping("/{id}/steps/{stepId}")
+    public ProjectDetailsDto updateStep(@PathVariable Long id, @PathVariable Long stepId,
+        @Valid @RequestBody UpdateProjectStepDto request) {
+        return ProjectDetailsDto.from(projectService.updateStep(id, stepId, request));
     }
 
     @Operation(summary = "Delete a project")

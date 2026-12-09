@@ -6,6 +6,7 @@ import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Model.Project.Project;
 
 import java.util.List;
+import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
 
 public interface ProjectService {
 
@@ -18,4 +19,5 @@ public interface ProjectService {
     Project previousStage(Long id);
     Project addItem(Long projectId, CreateProjectItemDto request);
     Project completeStep(Long projectId, Long stepId, Long employeeId);
+    Project updateStep(Long projectId, Long stepId, UpdateProjectStepDto request);
 }

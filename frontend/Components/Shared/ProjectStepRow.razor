@@ -14,20 +14,29 @@
         @if (State == StepState.Next)
         {
             <div class="sub">Next step</div>
-            @if (CanComplete)
-            {
-                <button type="button" class="complete-btn" disabled="@Busy" @onclick="OnComplete">
-                    @(Busy ? "Saving..." : "Mark as completed")
-                </button>
-            }
         }
         else if (State == StepState.Done)
         {
             <div class="sub sub-done">✓ @(CompletedText ?? "Completed")</div>
         }
+        @if (!string.IsNullOrEmpty(DetailsText))
+        {
+            <div class="sub details">@DetailsText</div>
+        }
+        @if (State == StepState.Next && CanComplete)
+        {
+            <button type="button" class="complete-btn" disabled="@Busy" @onclick="OnComplete">
+                @(Busy ? "Saving..." : "Mark as completed")
+            </button>
+        }
     </div>
 
     <RoleBadge Role="@Role" />
+
+    @if (CanEdit)
+    {
+        <button type="button" class="edit-btn" title="Edit step" @onclick="OnEdit">Edit</button>
+    }
 
     @if (State == StepState.Locked)
     {
@@ -40,13 +49,15 @@
 
     [Parameter] public int Number { get; set; }
     [Parameter, EditorRequired] public string Title { get; set; } = "";
-    // Role code from the backend: SURVEYOR, WORKSHOP or ADMIN
     [Parameter, EditorRequired] public string Role { get; set; } = "";
     [Parameter] public StepState State { get; set; }
     [Parameter] public string? CompletedText { get; set; }
+    [Parameter] public string? DetailsText { get; set; }
     [Parameter] public bool CanComplete { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback OnComplete { get; set; }
+    [Parameter] public EventCallback OnEdit { get; set; }
 
     private string StateClass => State switch
     {
