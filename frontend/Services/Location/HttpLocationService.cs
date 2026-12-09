@@ -33,6 +33,12 @@ public class HttpLocationService : ILocationService
             http.PutAsJsonAsync($"{Url}/{Uri.EscapeDataString(locationName)}", request));
         await EnsureSuccessAsync(response);
     }
+    
+    public async Task DeleteAsync(string locationName)
+    {
+        var response = await SendAsync(() => http.DeleteAsync($"{Url}/{locationName}"));
+        await EnsureSuccessAsync(response);
+    }
 
     private static async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> request)
     {

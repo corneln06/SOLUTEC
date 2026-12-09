@@ -17,7 +17,7 @@ public class HttpAuthService : IAuthService
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
     {
-    var response = await SendAsync(() => http.PostAsJsonAsync(LoginUrl, request));
+        var response = await SendAsync(() => http.PostAsJsonAsync(LoginUrl, request));
 
         if (response.StatusCode == HttpStatusCode.Unauthorized)
             throw new AuthException("Wrong username or password.");

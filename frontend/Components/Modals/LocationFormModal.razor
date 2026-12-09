@@ -1,6 +1,6 @@
 @using Solutec.Frontend.Models.Location
 
-<Modal IsOpen="IsOpen"
+<Modal IsOpen="IsOpen && locationToDelete is null"
        Title="@(IsEditing ? "Edit location" : "Add location")"
        Subtitle="Group nearby projects so site trips can be planned together."
        IsEdit="IsEditing"
@@ -67,6 +67,11 @@
                                 <div class="item-name">@location.LocationName</div>
                             </div>
                             <span class="item-count">@ProjectsLabel(location.ProjectCount)</span>
+                            <button type="button" class="icon-btn icon-btn-delete" title="Delete location"
+                                    @onclick="() => StartDelete(location)"
+                                    @onclick:stopPropagation="true">
+                                <span class="icon icon-trash"></span>
+                            </button>
                         </div>
                     }
 
@@ -97,6 +102,37 @@
     </FooterStart>
 </Modal>
 
+@* Location without projects: ask for confirmation *@
+<Modal IsOpen="IsOpen && locationToDelete is not null && !DeleteBlocked"
+       Title="Delete location"
+       PrimaryText="Yes, delete"
+       CancelText="No, go back"
+       BusyText="Deleting..."
+       Danger="true"
+       OnSubmit="ConfirmDeleteAsync"
+       OnClose="CancelDelete"
+       Busy="deleting"
+       Width="440px">
+    <p>Are you sure you want to delete <strong>@locationToDelete?.LocationName</strong>? It will no longer be available for projects.</p>
+</Modal>
+
+@* Location with projects: it can't be deleted *@
+<Modal IsOpen="IsOpen && locationToDelete is not null && DeleteBlocked"
+       Title="Location can't be deleted"
+       PrimaryText="Show projects"
+       CancelText="Close"
+       OnSubmit="ShowProjectsAsync"
+       OnClose="CancelDelete"
+       Width="440px">
+    <div class="blocked-alert">
+        <svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>
+        <span>
+            "@locationToDelete?.LocationName" is used by @ProjectsLabel(locationToDelete?.ProjectCount ?? 0).
+            Move them to another location first, then delete it.
+        </span>
+    </div>
+</Modal>
+
 @code {
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public LocationDto? Location { get; set; }
@@ -106,13 +142,18 @@
     [Parameter] public EventCallback<LocationDto> OnEditExisting { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback OnAddNew { get; set; }
+    [Parameter] public EventCallback<LocationDto> OnDelete { get; set; }
 
     private LocationForm form = new();
     private string search = "";
     private bool wasOpen;
     private LocationDto? loadedLocation;
+    private LocationDto? locationToDelete;
+    private bool deleting;
 
     private bool IsEditing => Location is not null;
+
+    private bool DeleteBlocked => locationToDelete is not null && locationToDelete.ProjectCount > 0;
 
     private string TrimmedName => (form.LocationName ?? "").Trim();
 
@@ -151,8 +192,34 @@
                 };
             search = "";
             loadedLocation = Location;
+            locationToDelete = null;
         }
         wasOpen = IsOpen;
+    }
+
+    private void StartDelete(LocationDto location) => locationToDelete = location;
+
+    private void CancelDelete() => locationToDelete = null;
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (locationToDelete is null || DeleteBlocked) return;
+        deleting = true;
+        try
+        {
+            await OnDelete.InvokeAsync(locationToDelete);
+        }
+        finally
+        {
+            deleting = false;
+            locationToDelete = null;
+        }
+    }
+
+    private async Task ShowProjectsAsync()
+    {
+        locationToDelete = null;
+        await OnClose.InvokeAsync();
     }
 
     private async Task EditDuplicate()

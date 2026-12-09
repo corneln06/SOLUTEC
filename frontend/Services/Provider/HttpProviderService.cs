@@ -5,15 +5,15 @@ namespace Solutec.Frontend.Services.Provider;
 
 public class HttpProviderService : IProviderService
 {
-    
+
     private const string Url = "/api/v1/provider";
     private readonly HttpClient http;
-    
+
     public HttpProviderService(HttpClient http)
     {
         this.http = http;
     }
-    
+
     public async Task<List<ProviderDto>> GetAllAsync()
     {
         var response = await SendAsync(() => http.GetAsync(Url));
@@ -39,7 +39,7 @@ public class HttpProviderService : IProviderService
         var response = await SendAsync(() => http.DeleteAsync($"{Url}/{providerName}"));
         await EnsureSuccessAsync(response);
     }
-    
+
     private static async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> request)
     {
         try
