@@ -83,6 +83,7 @@
   font-weight: 500;
   color: #111827;
   cursor: pointer;
+  width: auto;
 }
 .btn:hover:not(:disabled) { background: #f3f4f6; }
 .btn-primary { border-color: #2b5b8c; background: #2b5b8c; color: #ffffff; }
