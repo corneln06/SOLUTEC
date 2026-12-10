@@ -68,6 +68,12 @@
   font-weight: 600;
 }
 
+/* buttons on the right of the installments header */
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .panel-header:has(.count-badge) {
   justify-content: flex-start;
 }
