@@ -1,0 +1,148 @@
+@using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Item
+@using Solutec.Frontend.Services.Project
+@inject IProjectService ProjectService
+@inject IItemService ItemService
+
+<Modal IsOpen="IsOpen"
+       Title="Add item"
+       Subtitle="@($"{ProjectName} · its workflow steps are copied into the project.")"
+       PrimaryText="Add"
+       BusyText="Adding..."
+       Model="form"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Busy="busy"
+       Width="460px">
+    <div class="form-field">
+        <label for="addItemType">Item type</label>
+        <select id="addItemType" @bind="form.ItemId">
+            <option value="0">Select an item type</option>
+            @foreach (var type in itemTypes)
+            {
+                <option value="@type.Id">@type.Name</option>
+            }
+        </select>
+        @if (typeError is not null)
+        {
+            <div class="validation-message">@typeError</div>
+        }
+        else if (loaded && itemTypes.Count == 0)
+        {
+            <div class="field-hint">There are no item types yet. Create one on the Workflows page first.</div>
+        }
+    </div>
+
+    <div class="form-field">
+        <label for="addItemAmount">Amount</label>
+        <input id="addItemAmount" type="number" min="1" @bind="form.Amount" />
+        @if (amountError is not null)
+        {
+            <div class="validation-message">@amountError</div>
+        }
+    </div>
+
+    @if (SelectedType is not null)
+    {
+        <p class="workflow-info">@WorkflowText(SelectedType)</p>
+    }
+
+    @if (formError is not null)
+    {
+        <p class="modal-alert">@formError</p>
+    }
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public long ProjectId { get; set; }
+    [Parameter] public string ProjectName { get; set; } = "";
+    [Parameter] public EventCallback<string> OnAdded { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private class AddForm
+    {
+        public long ItemId { get; set; }
+        public int Amount { get; set; } = 1;
+    }
+
+    private AddForm form = new();
+    private List<ItemDto> itemTypes = new();
+    private bool loaded;
+    private bool busy;
+    private bool wasOpen;
+    private string? typeError;
+    private string? amountError;
+    private string? formError;
+
+    private ItemDto? SelectedType => itemTypes.FirstOrDefault(t => t.Id == form.ItemId);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        bool opening = IsOpen && !wasOpen;
+        wasOpen = IsOpen;
+        if (!opening) return;
+
+        form = new AddForm();
+        typeError = null;
+        amountError = null;
+        formError = null;
+        loaded = false;
+
+        try
+        {
+            itemTypes = await ItemService.GetAllTemplatesAsync();
+        }
+        catch (ApiException ex)
+        {
+            itemTypes = new();
+            formError = ex.Message;
+        }
+        loaded = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        typeError = null;
+        amountError = null;
+        formError = null;
+
+        if (SelectedType is null)
+        {
+            typeError = "Please select an item type.";
+            return;
+        }
+        if (form.Amount < 1)
+        {
+            amountError = "Amount must be at least 1.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await ProjectService.AddItemAsync(ProjectId, new CreateProjectItemRequest(form.ItemId, form.Amount));
+            await OnAdded.InvokeAsync($"{SelectedType.Name} × {form.Amount} was added to {ProjectName}.");
+        }
+        catch (ApiException)
+        {
+            formError = "The item could not be added. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static string WorkflowText(ItemDto item)
+    {
+        var steps = item.ItemWorkflow ?? new();
+        return steps.Count switch
+        {
+            0 => $"The {item.Name} workflow has no steps yet.",
+            1 => $"Uses the {item.Name} workflow: 1 step, {steps[0].Title}.",
+            _ => $"Uses the {item.Name} workflow: {steps.Count} steps, from {steps[0].Title} to {steps[^1].Title}."
+        };
+    }
+}

@@ -71,8 +71,10 @@
                 <div class="items-header">
                     <h3>Items</h3>
                     <CountBadge Text="@project.Items.Count.ToString()" />
-                    @* TODO: adding items to an existing project has no use case yet *@
-                    <button class="btn add-item" disabled>+ Add Item</button>
+                    @if (IsAdmin)
+                    {
+                        <button class="btn add-item" @onclick="OpenAddItem">+ Add Item</button>
+                    }
                 </div>
 
                 @if (project.Items.Count == 0)
@@ -179,6 +181,13 @@
                        EmployeeId="userId"
                        OnSaved="StepSavedAsync"
                        OnClose="() => stepEditOpen = false" />
+        
+        
+        <AddItemModal IsOpen="addItemOpen"
+                      ProjectId="Id"
+                      ProjectName="@project.Name"
+                      OnAdded="ItemAddedAsync"
+                      OnClose="() => addItemOpen = false" />
     }
 </section>
 
@@ -195,6 +204,7 @@
     private long? completingStepId;
     private bool stepEditOpen;
     private ProjectDetailsStepDto? editingStep;
+    private bool addItemOpen;
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private ClaimsPrincipal user = new();
@@ -295,6 +305,21 @@
         selected = project.Items.FirstOrDefault(i => i.Id == selected?.Id) ?? project.Items.FirstOrDefault();
         successMessage = $"Step {editingStep?.Title} was updated.";
         return Task.CompletedTask;
+    }
+    
+    private void OpenAddItem()
+    {
+        stepError = null;
+        successMessage = null;
+        addItemOpen = true;
+    }
+
+    private async Task ItemAddedAsync(string message)
+    {
+        addItemOpen = false;
+        await LoadProjectAsync();
+        selected = project?.Items.LastOrDefault();
+        successMessage = message;
     }
 
     private static string? DetailsText(ProjectDetailsStepDto step)
