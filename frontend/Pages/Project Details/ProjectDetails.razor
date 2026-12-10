@@ -72,7 +72,7 @@
                     <h3>Items</h3>
                     <CountBadge Text="@project.Items.Count.ToString()" />
                     @* TODO: adding items to an existing project has no use case yet *@
-                    <button class="btn add-item" disabled>+ Add Item</button>
+                    <button class="btn add-item" @onclick ="() => addItemOpen = true">+ Add Item</button>
                 </div>
 
                 @if (project.Items.Count == 0)
@@ -192,6 +192,12 @@
                               EmployeeId="userId"
                               OnSaved="ItemSavedAsync"
                               OnClose="() => itemEditOpen = false" />
+
+        <AddItemModal IsOpen="addItemOpen"
+                      ProjectId="project.Id"
+                      ProjectName="@project.Name"
+                      OnSuccess="ItemAddedAsync"
+                      OnClose="() => addItemOpen = false" />
     }
 </section>
 
@@ -215,6 +221,16 @@
     private long userId;
 
     private bool IsAdmin => user.IsInRole("ADMIN");
+    private bool addItemOpen;
+
+    private async Task ItemAddedAsync()
+    {
+        addItemOpen = false;
+        successMessage = "Item added. ";
+        await LoadProjectAsync();
+        selected = project?.Items.LastOrDefault();
+
+    }
 
     private record StepRow(int Number, ProjectDetailsStepDto Step, ProjectStepRow.StepState State);
     private record StageGroup(StageStatus Stage, List<StepRow> Rows, string Status, string StatusClass);
