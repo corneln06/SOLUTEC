@@ -174,6 +174,7 @@ public class PaymentPlanController : ControllerBase
 
             var result = plans.Select(p =>
             {
+                
                 projectsById.TryGetValue(p.ProjectId, out var project);
                 return new PaymentPlanOverviewDto(
                     p.Id,
@@ -186,7 +187,7 @@ public class PaymentPlanController : ControllerBase
                     p.TaxRate,
                     p.Budget,
                     p.Paid,
-                    p.Budget - p.Paid);
+                    Math.Max(0,p.Budget - p.Paid));
             }).ToList();
 
             return Ok(result);

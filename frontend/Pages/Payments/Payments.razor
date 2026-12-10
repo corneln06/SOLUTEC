@@ -371,7 +371,8 @@
     private static bool IsOverdue(InstallmentDto installment) =>
         !installment.IsPaid && installment.DueDate < DateOnly.FromDateTime(DateTime.Today);
 
-    private static string Money(decimal value) => "€ " + value.ToString("N0", CultureInfo.InvariantCulture);
+    private static string Money(decimal value) =>
+        "€ " + value.ToString("#,##0.######", CultureInfo.InvariantCulture);
 
     private static string Date(DateOnly date) => date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
     
