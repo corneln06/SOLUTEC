@@ -44,6 +44,11 @@ public class ProjectStep {
     private Boolean isCompleted = false;
 
     @JsonFormat(pattern = "dd-MM-yyyy")
+    private Date completedAt;
+
+    private String completedBy;
+
+    @JsonFormat(pattern = "dd-MM-yyyy")
     private Date startDate;
 
     @JsonFormat(pattern = "dd-MM-yyyy")

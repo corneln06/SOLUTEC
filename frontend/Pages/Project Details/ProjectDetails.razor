@@ -1,5 +1,6 @@
 @page "/projects/{Id:long}"
-@attribute [Authorize(Roles = "ADMIN")]
+@attribute [Authorize]
+@using System.Security.Claims
 @using System.Globalization
 @using Solutec.Frontend.Models.Location
 @using Solutec.Frontend.Models.Project
@@ -42,7 +43,10 @@
                     <span class="days-badge @(DaysLeft < 0 ? "days-overdue" : "")">@DaysLeftText</span>
                 </div>
                 <div class="header-actions">
-                    <button class="btn" @onclick="OpenEdit">Edit</button>
+                    @if (IsAdmin)
+                    {
+                        <button class="btn" @onclick="OpenEdit">Edit</button>
+                    }
                     @* TODO: needs its own use case; POST api/v1/projects/{id}/next-stage already exists *@
                     <button class="btn btn-primary" disabled>Move to next stage →</button>
                 </div>
@@ -90,7 +94,7 @@
                             {
                                 <tr @key="item.Id"
                                     class="@(selected?.Id == item.Id ? "selected" : "")"
-                                    @onclick="() => selected = item">
+                                    @onclick="() => { selected = item; stepError = null; }">
                                     <td class="item-name">@item.ItemName</td>
                                     <td>@item.Amount</td>
                                     <td>
@@ -129,6 +133,11 @@
                     </div>
                     <ProgressBar Done="selected.StepsDone" Total="selected.StepsTotal" Large="true" />
 
+                    @if (stepError is not null)
+                    {
+                        <p class="alert alert-error step-error">@stepError</p>
+                    }
+
                     @foreach (var group in StageGroups(selected))
                     {
                         <div class="stage-header">
@@ -142,8 +151,14 @@
                                                 Number="row.Number"
                                                 Title="@row.Step.Title"
                                                 Role="@row.Step.RoleAssigned.ToString()"
-                                                State="row.State" />
-                            }
+                                                State="row.State"
+                                                CompletedText="@CompletedText(row.Step)"
+                                                CanComplete="CanComplete(row.Step)"
+                                                Busy="completingStepId == row.Step.Id"
+                                                OnComplete="() => CompleteStepAsync(row.Step)"
+                                                DetailsText="@DetailsText(row.Step)"
+                                                CanEdit="CanComplete(row.Step)"
+                                                OnEdit="() => OpenStepEdit(row.Step)" />                            }
                         </div>
                     }
                 }
@@ -155,6 +170,15 @@
                           Locations="locations"
                           OnSuccess="ProjectUpdatedAsync"
                           OnClose="() => editOpen = false" />
+        
+        
+        <EditStepModal IsOpen="stepEditOpen"
+                       ProjectId="Id"
+                       Step="editingStep"
+                       IsAdmin="IsAdmin"
+                       EmployeeId="userId"
+                       OnSaved="StepSavedAsync"
+                       OnClose="() => stepEditOpen = false" />
         
         <AddItemModal IsOpen="addItemOpen"
                       ProjectId="project.Id"
@@ -173,6 +197,16 @@
     private string? successMessage;
     private List<LocationDto> locations = new();
     private bool editOpen;
+    private string? stepError;
+    private long? completingStepId;
+    private bool stepEditOpen;
+    private ProjectDetailsStepDto? editingStep;
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+    private ClaimsPrincipal user = new();
+    private long userId;
+
+    private bool IsAdmin => user.IsInRole("ADMIN");
     private bool addItemOpen;
 
     private async Task ItemAddedAsync()
@@ -189,6 +223,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        user = (await AuthState).User;
+        long.TryParse(user.FindFirst("Id")?.Value, out userId);
         await LoadProjectAsync();
     }
 
@@ -228,7 +264,75 @@
         await LoadProjectAsync();
     }
 
+    private bool CanComplete(ProjectDetailsStepDto step) =>
+        IsAdmin || user.IsInRole(step.RoleAssigned.ToString());
+
+    private static string? CompletedText(ProjectDetailsStepDto step)
+    {
+        if (step.IsCompleted != true) return null;
+        if (!DateOnly.TryParseExact(step.CompletedAt, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var completedAt))
+            return step.CompletedBy;
+        string date = completedAt.ToString("dd MMM", CultureInfo.InvariantCulture);
+        return step.CompletedBy is null ? date : $"{step.CompletedBy} · {date}";
+    }
+
+    private async Task CompleteStepAsync(ProjectDetailsStepDto step)
+    {
+        stepError = null;
+        successMessage = null;
+        completingStepId = step.Id;
+        try
+        {
+            project = await ProjectService.CompleteStepAsync(Id, step.Id, userId);
+            selected = project.Items.FirstOrDefault(i => i.Id == selected?.Id) ?? project.Items.FirstOrDefault();
+        }
+        catch (ApiException ex)
+        {
+            stepError = ex.Message;
+        }
+        finally
+        {
+            completingStepId = null;
+        }
+    }
     
+    private void OpenStepEdit(ProjectDetailsStepDto step)
+    {
+        stepError = null;
+        successMessage = null;
+        editingStep = step;
+        stepEditOpen = true;
+    }
+
+    private Task StepSavedAsync(ProjectDetailsDto updated)
+    {
+        stepEditOpen = false;
+        project = updated;
+        selected = project.Items.FirstOrDefault(i => i.Id == selected?.Id) ?? project.Items.FirstOrDefault();
+        successMessage = $"Step {editingStep?.Title} was updated.";
+        return Task.CompletedTask;
+    }
+
+    private static string? DetailsText(ProjectDetailsStepDto step)
+    {
+        var parts = new List<string>();
+        if (TryParseDate(step.StartDate, out var start))
+            parts.Add($"Starts {start.ToString("dd MMM", CultureInfo.InvariantCulture)}");
+        var dates = (step.ArrivingAndEndDates ?? new())
+            .Select(d => TryParseDate(d, out var date) ? date.ToString("dd MMM", CultureInfo.InvariantCulture) : null)
+            .Where(d => d is not null)
+            .ToList();
+        if (dates.Count > 0)
+            parts.Add($"Dates: {string.Join(", ", dates)}");
+        if (!string.IsNullOrWhiteSpace(step.ProviderName))
+            parts.Add($"Provider: {step.ProviderName}");
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private static bool TryParseDate(string? value, out DateOnly date) =>
+        DateOnly.TryParseExact(value, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    // Days until the deadline; negative when overdue
     private int DaysLeft => project is null
         ? 0
         : project.ProjectDeadline.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
@@ -241,16 +345,15 @@
         _ => $"{DaysLeft} days left"
     };
 
-    
-    private static List<StageGroup> StageGroups(ProjectDetailsItemDto item)
+    // Groups the item's steps by stage and works out each step's state:
+    // completed = Done, not completed and in a stage the project has reached = Next, later stages = Locked.
+    private List<StageGroup> StageGroups(ProjectDetailsItemDto item)
     {
-        var nextStep = item.Steps.FirstOrDefault(s => s.IsCompleted != true);
-
         var rows = item.Steps.Select((step, index) => new StepRow(
             index + 1,
             step,
             step.IsCompleted == true ? ProjectStepRow.StepState.Done
-            : step.Id == nextStep?.Id ? ProjectStepRow.StepState.Next
+            : step.Stage <= project!.Stage ? ProjectStepRow.StepState.Next
             : ProjectStepRow.StepState.Locked)).ToList();
 
         return rows

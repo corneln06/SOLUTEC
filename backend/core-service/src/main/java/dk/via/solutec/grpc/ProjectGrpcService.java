@@ -5,36 +5,64 @@ import com.solutec.core.grpc.GetProjectsRequest;
 import com.solutec.core.grpc.GetProjectsResponse;
 import com.solutec.core.grpc.ProjectServiceGrpc;
 import com.solutec.core.grpc.ProjectSummary;
+import dk.via.solutec.Model.Project.Project;
+import dk.via.solutec.Repository.ProjectRepository;
+import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
-import org.springframework.stereotype.Service;
+import org.springframework.grpc.server.service.GrpcService;
 
-@Service
+import java.util.HashMap;
+import java.util.Map;
+
+@GrpcService
 public class ProjectGrpcService extends ProjectServiceGrpc.ProjectServiceImplBase {
+
+    private final ProjectRepository projectRepository;
+
+    public ProjectGrpcService(ProjectRepository projectRepository) {
+        this.projectRepository = projectRepository;
+    }
 
     @Override
     public void getProject(GetProjectRequest request,
-                           StreamObserver<ProjectSummary> responseObserver) {
-        ProjectSummary summary = fakeProject(request.getProjectId());
-        responseObserver.onNext(summary);
-        responseObserver.onCompleted();
+        StreamObserver<ProjectSummary> responseObserver) {
+        projectRepository.findById(request.getProjectId())
+            .ifPresentOrElse(
+                project -> {
+                    responseObserver.onNext(toSummary(project));
+                    responseObserver.onCompleted();
+                },
+                () -> responseObserver.onError(
+                    Status.NOT_FOUND
+                        .withDescription("Project " + request.getProjectId() + " not found")
+                        .asRuntimeException())
+            );
     }
 
     @Override
     public void getProjects(GetProjectsRequest request,
-                            StreamObserver<GetProjectsResponse> responseObserver) {
+        StreamObserver<GetProjectsResponse> responseObserver) {
+        Map<Long, Project> projectsById = new HashMap<>();
+        for (Project project : projectRepository.findAllById(request.getProjectIdsList())) {
+            projectsById.put(project.getId(), project);
+        }
+
         GetProjectsResponse.Builder response = GetProjectsResponse.newBuilder();
         for (long id : request.getProjectIdsList()) {
-            response.addProjects(fakeProject(id));
+            Project project = projectsById.get(id);
+            if (project != null) {
+                response.addProjects(toSummary(project));
+            }
         }
+
         responseObserver.onNext(response.build());
         responseObserver.onCompleted();
     }
 
-    private ProjectSummary fakeProject(long id) {
+    private ProjectSummary toSummary(Project project) {
         return ProjectSummary.newBuilder()
-                .setId(id)
-                .setName("Project " + id)
-                .setClientName("Test client")
-                .build();
+            .setId(project.getId())
+            .setName(project.getName() == null ? "" : project.getName())
+            .build();
     }
 }
