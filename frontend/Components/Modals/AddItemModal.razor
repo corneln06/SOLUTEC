@@ -1,0 +1,106 @@
+@using System.ComponentModel.DataAnnotations
+@using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Item
+@using Solutec.Frontend.Services.Project
+@inject IProjectService ProjectService
+@inject IItemService ItemService
+
+@* Adds one item to an existing project. The backend copies the item type's workflow into the project. *@
+<Modal IsOpen="IsOpen"
+       Title="Add item"
+       Subtitle="@($"{ProjectName} · its workflow steps are added to the project.")"
+       PrimaryText="Add item"
+       BusyText="Adding..."
+       Model="form"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Busy="busy"
+       Width="440px">
+    <ChildContent>
+        <div class="form-field">
+            <label for="itemType">Item type</label>
+            <InputSelect id="itemType" @bind-Value="form.ItemId">
+                <option value="">Select an item type</option>
+                @foreach (var item in itemTypes)
+                {
+                    <option value="@item.Id">@item.Name</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => form.ItemId" />
+        </div>
+
+        <div class="form-field">
+            <label for="amount">Quantity</label>
+            <InputNumber id="amount" @bind-Value="form.Amount" min="1" />
+            <ValidationMessage For="() => form.Amount" />
+        </div>
+
+        @if (error is not null)
+        {
+            <p class="modal-alert">@error</p>
+        }
+    </ChildContent>
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public long ProjectId { get; set; }
+    [Parameter] public string? ProjectName { get; set; }
+    [Parameter] public EventCallback OnSuccess { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private class AddItemFormModel
+    {
+        [Required(ErrorMessage = "Choose an item type.")]
+        public long? ItemId { get; set; }
+
+        [Range(1, 10_000, ErrorMessage = "Quantity must be at least 1.")]
+        public int Amount { get; set; } = 1;
+    }
+
+    private AddItemFormModel form = new();
+    private List<ItemDto> itemTypes = new();
+    private string? error;
+    private bool busy;
+    private bool wasOpen;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Reset the form each time the modal opens
+        if (IsOpen && !wasOpen)
+        {
+            form = new();
+            error = null;
+            try
+            {
+                itemTypes = await ItemService.GetAllTemplatesAsync();
+            }
+            catch (ApiException ex)
+            {
+                error = ex.Message;
+            }
+        }
+        wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy) return;
+        busy = true;
+        error = null;
+        try
+        {
+            await ProjectService.AddItemAsync(ProjectId, new CreateProjectItemRequest(form.ItemId!.Value, form.Amount));
+            await OnSuccess.InvokeAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
