@@ -1,0 +1,335 @@
+@using Solutec.Frontend.Models.Project
+@using Solutec.Frontend.Models.Workflow
+@using Solutec.Frontend.Services.Item
+@using Solutec.Frontend.Services.Project
+@inject IProjectService ProjectService
+@inject IItemService ItemService
+
+<Modal IsOpen="IsOpen"
+       Title="@($"Edit item · {Item?.ItemName}")"
+       Subtitle="Only this project is changed, not the item type's workflow on the Workflows page."
+       IsEdit="true"
+       Model="form"
+       OnSubmit="SaveAsync"
+       OnClose="OnClose"
+       Busy="busy"
+       Width="760px">
+    <div class="form-row">
+        <div class="form-field">
+            <label for="itemType">Item type</label>
+            <select id="itemType" value="@form.ItemId" @onchange="ChangeType" disabled="@HasCompletedSteps">
+                @foreach (var (id, name) in TypeOptions)
+                {
+                    <option value="@id">@name</option>
+                }
+            </select>
+            <div class="field-hint">
+                @(HasCompletedSteps
+                    ? "The item type can't be changed after steps have been completed."
+                    : "Changing the type replaces the steps below with that type's workflow.")
+            </div>
+        </div>
+        <div class="form-field">
+            <label for="itemAmount">Quantity</label>
+            <input id="itemAmount" type="number" min="1" @bind="form.Amount" />
+            @if (amountError is not null)
+            {
+                <div class="validation-message">@amountError</div>
+            }
+        </div>
+    </div>
+
+    @{
+        var number = 0;
+        var stageNumber = 0;
+    }
+    @foreach (var stage in stages)
+    {
+        var steps = form.StepsByStage[stage];
+        stageNumber++;
+
+        <div class="stage-box">
+            <div class="stage-head">
+                <span class="stage-bar" style="background: @StageColor(stage)"></span>
+                <span class="stage-title">Stage @stageNumber · @StageLabel(stage)</span>
+                <span class="stage-count">@StepCountText(steps.Count)</span>
+            </div>
+
+            @if (steps.Count == 0)
+            {
+                <p class="stage-empty">No steps in this stage.</p>
+            }
+
+            @for (int i = 0; i < steps.Count; i++)
+            {
+                var step = steps[i];
+                var index = i;
+                var error = StepError(step);
+                number++;
+
+                @if (step.IsCompleted)
+                {
+                    <div class="step-row step-locked" title="Completed steps cannot be removed, renamed or reordered.">
+                        <span class="step-number step-number-done">✓</span>
+                        <span class="locked-name">@step.Title</span>
+                        <span class="locked-role">@RoleNames[step.Role]</span>
+                        <span class="locked-note">Completed</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="step-row @(error is null ? "" : "has-error")">
+                        <span class="step-number">@number</span>
+                        <input class="step-name" placeholder="Step name"
+                               @bind="step.Title" @bind:event="oninput" />
+                        <select class="step-role" @bind="step.Role">
+                            @foreach (var (role, label) in RoleNames)
+                            {
+                                <option value="@role">@label</option>
+                            }
+                        </select>
+                        <button type="button" class="icon-btn" title="Move up"
+                                disabled="@(index == 0)" @onclick="() => Move(steps, index, -1)">
+                            <span class="icon icon-up"></span>
+                        </button>
+                        <button type="button" class="icon-btn" title="Move down"
+                                disabled="@(index == steps.Count - 1)" @onclick="() => Move(steps, index, 1)">
+                            <span class="icon icon-down"></span>
+                        </button>
+                        <button type="button" class="icon-btn icon-btn-delete" title="Remove step"
+                                @onclick="() => steps.Remove(step)">
+                            <span class="icon icon-trash"></span>
+                        </button>
+                    </div>
+                    @if (error is not null)
+                    {
+                        <div class="validation-message step-error">@error</div>
+                    }
+                }
+            }
+
+            <button type="button" class="add-step" @onclick="() => AddStep(stage)">
+                + Add step to @StageLabel(stage)
+            </button>
+        </div>
+    }
+
+    @if (formError is not null)
+    {
+        <p class="modal-alert">@formError</p>
+    }
+</Modal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public long ProjectId { get; set; }
+    [Parameter] public ProjectDetailsItemDto? Item { get; set; }
+    [Parameter] public long EmployeeId { get; set; }
+    [Parameter] public EventCallback<ProjectDetailsDto> OnSaved { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private static readonly StageStatus[] BaseStages =
+        { StageStatus.PLANNING_AND_BUDGET, StageStatus.BUILDING, StageStatus.INSTALL, StageStatus.CLOSURE };
+
+    private static readonly Dictionary<Role, string> RoleNames = new()
+    {
+        [Role.ADMIN] = "Administrator",
+        [Role.SURVEYOR] = "Surveyor",
+        [Role.WORKSHOP] = "Workshop employee"
+    };
+
+    private class StepForm
+    {
+        public long? Id { get; init; }
+        public StageStatus Stage { get; init; }
+        public string Title { get; set; } = "";
+        public Role Role { get; set; }
+        public bool IsCompleted { get; init; }
+    }
+
+    private class ItemForm
+    {
+        public long ItemId { get; set; }
+        public int Amount { get; set; } = 1;
+        public Dictionary<StageStatus, List<StepForm>> StepsByStage { get; } = new();
+    }
+
+    private ItemForm form = new();
+    private List<StageStatus> stages = new();
+    private List<ItemDto> itemTypes = new();
+    private bool triedToSave;
+    private bool busy;
+    private bool wasOpen;
+    private string? formError;
+    private string? amountError;
+
+    private bool HasCompletedSteps => Item?.Steps.Any(s => s.IsCompleted == true) == true;
+
+    private IEnumerable<StepForm> AllSteps => stages.SelectMany(s => form.StepsByStage[s]);
+
+    private IEnumerable<(long Id, string Name)> TypeOptions
+    {
+        get
+        {
+            var options = itemTypes.Select(t => (t.Id, t.Name)).ToList();
+            if (Item is not null && options.All(o => o.Id != Item.ItemId))
+                options.Insert(0, (Item.ItemId, Item.ItemName));
+            return options;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        bool opening = IsOpen && !wasOpen;
+        wasOpen = IsOpen;
+        if (!opening || Item is null) return;
+
+        form = new ItemForm { ItemId = Item.ItemId, Amount = Item.Amount };
+        FillSteps(Item.Steps.Select(s => new StepForm
+        {
+            Id = s.Id,
+            Stage = s.Stage,
+            Title = s.Title,
+            Role = s.RoleAssigned,
+            IsCompleted = s.IsCompleted == true
+        }).ToList());
+
+        triedToSave = false;
+        formError = null;
+        amountError = null;
+
+        try
+        {
+            itemTypes = await ItemService.GetAllTemplatesAsync();
+        }
+        catch (ApiException)
+        {
+            itemTypes = new();
+        }
+    }
+
+    private void FillSteps(List<StepForm> steps)
+    {
+        stages = BaseStages
+            .Union(steps.Select(s => s.Stage))
+            .OrderBy(s => s)
+            .ToList();
+
+        form.StepsByStage.Clear();
+        foreach (var stage in stages)
+            form.StepsByStage[stage] = steps.Where(s => s.Stage == stage).ToList();
+    }
+
+    private void ChangeType(ChangeEventArgs e)
+    {
+        if (!long.TryParse(e.Value?.ToString(), out var newId) || newId == form.ItemId) return;
+        var type = itemTypes.FirstOrDefault(t => t.Id == newId);
+        if (type is null) return;
+
+        form.ItemId = newId;
+        FillSteps((type.ItemWorkflow ?? new()).Select(s => new StepForm
+        {
+            Stage = s.Stage,
+            Title = s.Title,
+            Role = s.RoleAssigned
+        }).ToList());
+    }
+
+    private void AddStep(StageStatus stage) =>
+        form.StepsByStage[stage].Add(new StepForm { Stage = stage, Role = DefaultRole(stage) });
+
+    private static void Move(List<StepForm> steps, int index, int direction)
+    {
+        var target = index + direction;
+        if (target < 0 || target >= steps.Count)
+            return;
+        (steps[index], steps[target]) = (steps[target], steps[index]);
+    }
+
+    private string? StepError(StepForm step)
+    {
+        if (!triedToSave) return null;
+        var title = step.Title.Trim();
+        if (title.Length == 0)
+            return "Step name is required.";
+        bool duplicate = AllSteps.Any(other => other != step
+                                                && string.Equals(other.Title.Trim(), title, StringComparison.OrdinalIgnoreCase));
+        return duplicate ? "Step names must be unique." : null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Item is null) return;
+        triedToSave = true;
+        formError = null;
+        amountError = null;
+
+        if (form.Amount < 1)
+        {
+            amountError = "Quantity must be at least 1.";
+            return;
+        }
+
+        var steps = AllSteps.ToList();
+        if (steps.Count == 0)
+        {
+            formError = "The workflow must contain at least one step.";
+            return;
+        }
+        if (steps.Any(s => StepError(s) is not null))
+            return;
+
+        busy = true;
+        try
+        {
+            var request = new UpdateProjectItemRequest(
+                EmployeeId,
+                form.ItemId,
+                form.Amount,
+                steps.Select(s => new ProjectItemStepRequest(s.Id, s.Title.Trim(), s.Stage, s.Role)).ToList());
+
+            var updated = await ProjectService.UpdateItemAsync(ProjectId, Item.Id, request);
+            await OnSaved.InvokeAsync(updated);
+        }
+        catch (ApiException ex)
+        {
+            formError = ex.Message.StartsWith("Something went wrong")
+                ? "The item could not be updated. Please try again."
+                : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static string StepCountText(int count) => count switch
+    {
+        0 => "no steps",
+        1 => "1 step",
+        _ => $"{count} steps"
+    };
+
+    private static Role DefaultRole(StageStatus stage) =>
+        stage == StageStatus.BUILDING ? Role.WORKSHOP : Role.SURVEYOR;
+
+    private static string StageLabel(StageStatus stage) => stage switch
+    {
+        StageStatus.PLANNING_AND_BUDGET => "Planning & budget",
+        StageStatus.BUILDING => "Building",
+        StageStatus.INSTALL => "Installation",
+        StageStatus.CLOSURE => "Closure",
+        StageStatus.AFTERSERVICE => "After service",
+        _ => stage.ToString()
+    };
+
+    private static string StageColor(StageStatus stage) => stage switch
+    {
+        StageStatus.PLANNING_AND_BUDGET => "#2b5b8c",
+        StageStatus.BUILDING => "#d97a2b",
+        StageStatus.INSTALL => "#7c3aed",
+        StageStatus.CLOSURE => "#16a34a",
+        StageStatus.AFTERSERVICE => "#6b7280",
+        _ => "#9ca3af"
+    };
+}

@@ -11,4 +11,6 @@ public interface IProjectService
     Task UpdateAsync(long id, UpdateProjectRequest request);
     Task<ProjectDetailsDto> CompleteStepAsync(long projectId, long stepId, long employeeId);
     Task<ProjectDetailsDto> UpdateStepAsync(long projectId, long stepId, UpdateProjectStepRequest request);
+    Task<ProjectDetailsDto> UpdateItemAsync(long projectId, long projectItemId, UpdateProjectItemRequest request);
+
 }
