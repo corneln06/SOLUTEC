@@ -9,4 +9,5 @@ public interface IPaymentPlanRepository
     Task DeletePaymentPlanAsync(long paymentPlanId);
     Task<PaymentPlan> GetPaymentPlanAsync(long paymentPlanId);
     IQueryable<PaymentPlan> GetAllPaymentPlans();
+    Task<decimal> GetBudgetByProjectIdAsync(long projectId);
 }

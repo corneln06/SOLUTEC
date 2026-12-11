@@ -2,8 +2,9 @@ package dk.via.solutec.Service.Provider;
 
 import dk.via.solutec.DTOs.Provider.CreateProviderDto;
 import dk.via.solutec.DTOs.Provider.UpdateProviderDto;
-import dk.via.solutec.Model.Location;
+import dk.via.solutec.Model.ProjectStep;
 import dk.via.solutec.Model.Provider;
+import dk.via.solutec.Repository.ProjectStepRepository;
 import dk.via.solutec.Repository.ProviderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import java.util.List;
 public class ProviderServiceImpl implements ProviderService {
 
     private final ProviderRepository providerRepository;
+    private final ProjectStepRepository projectStepRepository;
 
     @Override
     public List<Provider> getAllProviders() {
@@ -58,9 +60,13 @@ public class ProviderServiceImpl implements ProviderService {
         if (newName.equals(existing.getProviderName())) {
             providerRepository.save(existing);
         } else {
-            providerRepository.delete(existing);
-            providerRepository.flush();
+            Provider renamed = providerRepository.save(new Provider(newName));
+            for (ProjectStep step : projectStepRepository.getAllByProvider(existing)) {
+                step.setProvider(renamed);
+            }
+            projectStepRepository.flush();
             providerRepository.save(new Provider(newName));
+            providerRepository.delete(existing);
         }
     }
 

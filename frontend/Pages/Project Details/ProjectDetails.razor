@@ -8,6 +8,7 @@
 @using Solutec.Frontend.Services.Project
 @inject IProjectService ProjectService
 @inject ILocationService LocationService
+@inject IPaymentService PaymentService
 
 <PageTitle>@(project?.Name ?? "Project")</PageTitle>
 
@@ -63,7 +64,7 @@
                     <div><dt>Site address</dt><dd>@(string.IsNullOrWhiteSpace(project.Address) ? "—" : project.Address)</dd></div>
                     <div><dt>Location</dt><dd>@project.Location</dd></div>
                     <div><dt>Deadline</dt><dd>@Date(project.ProjectDeadline)</dd></div>
-                    <div><dt>Budget</dt><dd>implement here the endpoint with budget</dd></div>
+                    <div><dt>Budget</dt><dd>@(projectBudget?.ToString("N2") ?? "—")</dd></div>
                 </dl>
                 @* commented for now, i dont think we need this feature *@
                 @* <p class="stage-hint"> *@
@@ -221,6 +222,7 @@
     private bool stepEditOpen;
     private ProjectDetailsStepDto? editingStep;
     private bool itemEditOpen;
+    private decimal? projectBudget;
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private ClaimsPrincipal user = new();
@@ -254,6 +256,7 @@
         {
             project = await ProjectService.GetByIdAsync(Id);
             selected = project.Items.FirstOrDefault(i => i.Id == selected?.Id) ?? project.Items.FirstOrDefault();
+            projectBudget = await GetBudgetAsync(Id);
             pageError = null;
         }
         catch (ApiException ex)
@@ -465,6 +468,19 @@
         catch (ApiException ex)
         {
             stepError = ex.Message;
+        }
+    }
+
+    private async Task<decimal?> GetBudgetAsync(long projectId)
+    {
+        try
+        {
+            return await PaymentService.GetProjectBudgetAsync(projectId);
+        }
+        catch (ApiException ex)
+        {
+            Console.WriteLine(ex.Message);
+            return null;
         }
     }
 }
