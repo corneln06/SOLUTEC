@@ -177,6 +177,16 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public Project nextStage(Long id) {
         Project project = getProjectById(id);
+        long unfinished = project.getItems().stream()
+                .flatMap(item -> item.getSteps().stream())
+                .filter(step -> step.getStage() == project.getStage())
+                .filter(step -> !Boolean.TRUE.equals(step.getIsCompleted()))
+                .count();
+        if (unfinished > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "All steps of the current stage must be completed before moving to the next stage ("
+                            + unfinished + " still open).");
+        }
         try {
             project.nextStage();
         } catch (IllegalStateException e) {
