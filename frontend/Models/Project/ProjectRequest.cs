@@ -33,3 +33,11 @@ public record UpdateProjectStepRequest(
     string? StartDate,
     List<string> ArrivingAndEndDates,
     string? ProviderName);
+
+public record ProjectItemStepRequest(long? Id, string Title, StageStatus Stage, Role RoleAssigned);
+
+public record UpdateProjectItemRequest(
+    long EmployeeId,
+    long ItemId,
+    int Amount,
+    List<ProjectItemStepRequest> Steps);

@@ -5,6 +5,7 @@ import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.ProjectDetailsDto;
 import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
+import dk.via.solutec.DTOs.Project.UpdateProjectItemDto;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Service.Project.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -83,6 +84,13 @@ public class ProjectController {
     public ProjectDetailsDto updateStep(@PathVariable Long id, @PathVariable Long stepId,
         @Valid @RequestBody UpdateProjectStepDto request) {
         return ProjectDetailsDto.from(projectService.updateStep(id, stepId, request));
+    }
+
+    @Operation(summary = "Update an item of the project")
+    @PutMapping("/{id}/items/{projectItemId}")
+    public ProjectDetailsDto updateProjectItem(@PathVariable Long id, @PathVariable Long projectItemId,
+        @Valid @RequestBody UpdateProjectItemDto request) {
+        return ProjectDetailsDto.from(projectService.updateProjectItem(id, projectItemId, request));
     }
 
     @Operation(summary = "Delete a project")
