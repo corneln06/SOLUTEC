@@ -48,7 +48,11 @@
                         <button class="btn" @onclick="OpenEdit">Edit</button>
                     }
                     @* TODO: needs its own use case; POST api/v1/projects/{id}/next-stage already exists *@
-                    <button class="btn btn-primary" disabled>Move to next stage →</button>
+                    @if (IsAdmin && (project.Stage != StageStatus.AFTERSERVICE))
+                    {
+                        <button class="btn btn-primary" disabled="@(!canGoBack)" @onclick="PreviousStageAsync">← Move to previous stage</button>
+                        <button class="btn btn-primary" disabled="@(!canGoNext)" @onclick="NextStageAsync">Move to next stage →</button>
+                    }
                 </div>
             </div>
 
@@ -59,10 +63,12 @@
                     <div><dt>Site address</dt><dd>@(string.IsNullOrWhiteSpace(project.Address) ? "—" : project.Address)</dd></div>
                     <div><dt>Location</dt><dd>@project.Location</dd></div>
                     <div><dt>Deadline</dt><dd>@Date(project.ProjectDeadline)</dd></div>
+                    <div><dt>Budget</dt><dd>implement here the endpoint with budget</dd></div>
                 </dl>
-                <p class="stage-hint">
-                    Unlocks when all @StageName(project.Stage) steps are done · @project.ItemsLeft @(project.ItemsLeft == 1 ? "item" : "items") left
-                </p>
+                @* commented for now, i dont think we need this feature *@
+                @* <p class="stage-hint"> *@
+                @*     Unlocks when all @StageName(project.Stage) steps are done · @project.ItemsLeft @(project.ItemsLeft == 1 ? "item" : "items") left *@
+                @* </p> *@
             </div>
         </div>
 
@@ -417,4 +423,48 @@
     };
 
     private static string Date(DateOnly date) => date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+
+    // All steps of the project's current stage, across every item, are completed
+    private bool isCurrentStageCompleted => project is not null
+                                            && project.Items
+                                                .SelectMany(i => i.Steps)
+                                                .Where(s => s.Stage == project.Stage)
+                                                .All(s => s.IsCompleted == true);
+
+    private bool canGoBack => project is not null && project.Stage != StageStatus.PLANNING_AND_BUDGET;
+    private bool canGoNext => project is not null
+                              && project.Stage is not (StageStatus.AFTERSERVICE or StageStatus.CLOSURE)
+                              && isCurrentStageCompleted;
+
+    private async Task NextStageAsync()
+    {
+        stepError = null;
+        successMessage = null;
+        try
+        {
+            await ProjectService.NextStepAsync(Id);
+            await LoadProjectAsync();
+            successMessage = $"Project moved to {StageName(project!.Stage)}.";
+        }
+        catch (ApiException ex)
+        {
+            stepError = ex.Message;
+        }
+    }
+    
+    private async Task PreviousStageAsync()
+    {
+        stepError = null;
+        successMessage = null;
+        try
+        {
+            await ProjectService.PreviousStepAsync(Id);
+            await LoadProjectAsync();
+            successMessage = $"Project moved to {StageName(project!.Stage)}.";
+        }
+        catch (ApiException ex)
+        {
+            stepError = ex.Message;
+        }
+    }
 }
