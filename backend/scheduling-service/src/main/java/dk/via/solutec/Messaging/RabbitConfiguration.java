@@ -12,6 +12,9 @@ public class RabbitConfiguration
   public static final String EXCHANGE = "solutec.events";
   public static final String PROJECT_UPDATED_KEY = "project.updated";
   public static final String PROJECT_UPDATED_QUEUE = "scheduling.project-updated";
+  public static final String PROJECT_STAGE_CHANGED_KEY = "project.stage.changed";
+  public static final String PROJECT_STAGE_CHANGED_QUEUE = "scheduling.project-stage-changed";
+
 
   @Bean
   public TopicExchange eventsExchange(){
@@ -27,5 +30,14 @@ public class RabbitConfiguration
   @Bean
   public MessageConverter jsonMessageConverter(){
     return new JacksonJsonMessageConverter();
+  }
+  @Bean
+  public Queue projectStageChangedQueue() {
+    return QueueBuilder.durable(PROJECT_STAGE_CHANGED_QUEUE).build();
+  }
+
+  @Bean
+  public Binding projectStageChangedBinding() {
+    return BindingBuilder.bind(projectStageChangedQueue()).to(eventsExchange()).with(PROJECT_STAGE_CHANGED_KEY);
   }
 }

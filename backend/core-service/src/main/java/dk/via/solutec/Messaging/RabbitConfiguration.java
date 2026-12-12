@@ -12,6 +12,8 @@ public class RabbitConfiguration
 {
   public static final String EXCHANGE = "solutec.events";
   public static final String PROJECT_UPDATED_KEY = "project.updated";
+  public static final String PROJECT_STAGE_CHANGED_KEY = "project.stage.changed";
+
 
   @Bean
   public TopicExchange eventsExchange(){

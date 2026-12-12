@@ -10,6 +10,7 @@ import dk.via.solutec.Model.Employee.Employee;
 import dk.via.solutec.DTOs.Project.UpdateProjectItemDto;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Model.ProjectStep;
+import dk.via.solutec.Model.Role;
 import dk.via.solutec.Repository.EmployeeRepository;
 import dk.via.solutec.Service.Project.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,6 +24,10 @@ import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
 
 import java.net.URI;
 import java.security.Provider;
+import java.sql.Date;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 
@@ -118,8 +123,30 @@ public class ProjectController {
     @PostMapping("/{id}/next-stage")
     public Project nextStage(@PathVariable Long id, @RequestParam(required = false) Long employeeId) {
         Project project = projectService.nextStage(id);
-        eventPublisher.projectUpdated(project.getId(), project.getName(),"Moved to stage" + project.getStage(), employeeId);
+
+        eventPublisher.projectUpdated(project.getId(), project.getName(),
+            "Moved to stage " + project.getStage(), employeeId);
+
+        List<String> roles = project.getItems().stream()
+            .flatMap(item -> item.getSteps().stream())
+            .filter(step -> step.getStage() == project.getStage())
+            .map(ProjectStep::getRoleAssigned)
+            .filter(role -> role != null && role != Role.ADMIN)
+            .distinct()
+            .map(Enum::name)
+            .toList();
+
+        if (!roles.isEmpty()) {
+            eventPublisher.projectStageChanged(project.getId(), project.getName(), project.getStage().name(),
+                toLocalDate((Date) project.getProjectDeadline()), roles, employeeId);
+        }
+
         return project;
+    }
+
+    private static LocalDate toLocalDate(Date date) {
+        return date == null ? null
+            : LocalDate.ofInstant(Instant.ofEpochMilli(date.getTime()), ZoneId.systemDefault());
     }
 
     @Operation(summary = "Move the project to the previous stage")

@@ -1,11 +1,12 @@
 package dk.via.solutec.Messaging;
 
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -31,5 +32,10 @@ public class EventPublisher
     {
       log.warn("Could not publish {}: {}", routingKey, e.getMessage());
     }
+  }
+  public void projectStageChanged(long projectId, String projectName, String stage,
+      LocalDate deadline, List<String> roles, Long actorId) {
+    publish(RabbitConfiguration.PROJECT_STAGE_CHANGED_KEY, new ProjectStageChangedEvent(
+        UUID.randomUUID().toString(), projectId, projectName, stage, deadline, roles, actorId));
   }
 }
