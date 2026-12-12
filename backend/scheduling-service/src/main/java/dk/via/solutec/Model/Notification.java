@@ -33,4 +33,6 @@ public class Notification
   @Column(nullable = false)
   private Instant createdAt = Instant.now();
 
+  private Long actorId;
+
 }

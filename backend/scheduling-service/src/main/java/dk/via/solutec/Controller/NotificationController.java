@@ -21,9 +21,11 @@ public class NotificationController
     this.notificationRepository = notificationRepository;
   }
   @GetMapping
-  public List<NotificationDto> getForRole(@RequestParam String role) {
+  public List<NotificationDto> getForRole(@RequestParam String role,
+      @RequestParam(required = false) Long userId) {
     return notificationRepository.findTop50ByTargetRoleOrderByCreatedAtDesc(role.toUpperCase())
         .stream()
+        .filter(n -> userId == null || !userId.equals(n.getActorId()))
         .map(NotificationDto::from)
         .toList();
   }

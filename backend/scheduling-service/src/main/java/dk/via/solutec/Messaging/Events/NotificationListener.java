@@ -25,8 +25,9 @@ public class NotificationListener
     Notification notification = new Notification();
     notification.setEventId(event.eventId());
     notification.setTargetRole("ADMIN");
-    notification.setId(event.projectId());
+    notification.setProjectId(event.projectId());
     notification.setMessage("%s: %s".formatted(event.projectName(), event.change()));
+    notification.setActorId(event.actorId());
 
     notificationRepository.save(notification);
 

@@ -5,6 +5,7 @@ using Solutec.Frontend.Auth;
 using Solutec.Frontend.Services.Auth;
 using Solutec.Frontend.Services.Employee;
 using Solutec.Frontend.Services.Item;
+using Solutec.Frontend.Services.Notifications;
 using Solutec.Frontend.Services.Provider;
 using Solutec.Frontend.Services.Project;
 using Solutec.Frontend.Services.Step;
@@ -42,6 +43,11 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 builder.Services.AddAuthorizationCore();
 builder.Services.AddHttpClient<IPaymentService, HttpPaymentService>(client =>
     client.BaseAddress = new Uri(builder.Configuration["PaymentApi:BaseUrl"] ?? "http://localhost:5068/"));
+builder.Services.AddHttpClient<INotificationService, HttpNotificationService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["SchedulingApi:BaseUrl"]!);
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
