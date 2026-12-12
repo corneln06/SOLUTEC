@@ -1,0 +1,129 @@
+@using System.Security.Claims
+@using Solutec.Frontend.Models.Notifications
+@using Solutec.Frontend.Services.Notifications
+@implements IAsyncDisposable
+@inject INotificationService NotificationService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<div class="bell-wrapper">
+    <button class="bell-button" @onclick="Toggle" aria-label="Notifications">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        @if (UnreadCount > 0)
+        {
+            <span class="bell-badge">@(UnreadCount > 9 ? "9+" : UnreadCount.ToString())</span>
+        }
+    </button>
+
+    @if (open)
+    {
+        <div class="bell-backdrop" @onclick="Close"></div>
+        <div class="bell-dropdown">
+            <div class="bell-header">Notifications</div>
+            @if (notifications.Count == 0)
+            {
+                <p class="bell-empty">No notifications yet.</p>
+            }
+            else
+            {
+                @foreach (var n in notifications)
+                {
+                    <button class="bell-item @(n.Read ? "" : "unread")" @onclick="() => OpenAsync(n)">
+                        <span class="bell-message">@n.Message</span>
+                        <span class="bell-time">@n.CreatedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</span>
+                    </button>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<NotificationDto> notifications = new();
+    private bool open;
+    private string? role;
+    private PeriodicTimer? timer;
+    private readonly CancellationTokenSource cts = new();
+    private long? userId;
+
+    private int UnreadCount => notifications.Count(n => !n.Read);
+    private void Close() => open = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        role = state.User.FindFirst(ClaimTypes.Role)?.Value;
+        if (long.TryParse(state.User.FindFirst("Id")?.Value, out var id))
+            userId = id;
+        if (role is null) return;
+
+        await LoadAsync();
+        _ = PollAsync();
+    }
+
+    private async Task PollAsync()
+    {
+        timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cts.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await LoadAsync();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            notifications = await NotificationService.GetForRoleAsync(role!, userId);
+        }
+        catch (ApiException)
+        {
+        }
+    }
+
+    private void Toggle() => open = !open;
+
+    private async Task OpenAsync(NotificationDto notification)
+    {
+        if (!notification.Read)
+        {
+            try
+            {
+                await NotificationService.MarkAsReadAsync(notification.Id);
+                notifications = notifications
+                    .Select(n => n.Id == notification.Id ? n with { Read = true } : n)
+                    .ToList();
+            }
+            catch (ApiException)
+            {
+            }
+        }
+
+        open = false;
+
+        if (notification.ProjectId is not null)
+            Navigation.NavigateTo($"/projects/{notification.ProjectId}");
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        cts.Cancel();
+        timer?.Dispose();
+        cts.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}
