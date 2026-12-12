@@ -48,7 +48,11 @@
                         <button class="btn" @onclick="OpenEdit">Edit</button>
                     }
                     @* TODO: needs its own use case; POST api/v1/projects/{id}/next-stage already exists *@
-                    <button class="btn btn-primary" disabled>Move to next stage →</button>
+                    @if (IsAdmin && (project.Stage != StageStatus.AFTERSERVICE))
+                    {
+                        <button class="btn btn-primary" disabled="@(!canGoBack)" @onclick="PreviousStageAsync">← Move to previous stage</button>
+                        <button class="btn btn-primary" disabled="@(!canGoNext)" @onclick="NextStageAsync">Move to next stage →</button>
+                    }
                 </div>
             </div>
 
@@ -59,10 +63,12 @@
                     <div><dt>Site address</dt><dd>@(string.IsNullOrWhiteSpace(project.Address) ? "—" : project.Address)</dd></div>
                     <div><dt>Location</dt><dd>@project.Location</dd></div>
                     <div><dt>Deadline</dt><dd>@Date(project.ProjectDeadline)</dd></div>
+                    <div><dt>Budget</dt><dd>implement here the endpoint with budget</dd></div>
                 </dl>
-                <p class="stage-hint">
-                    Unlocks when all @StageName(project.Stage) steps are done · @project.ItemsLeft @(project.ItemsLeft == 1 ? "item" : "items") left
-                </p>
+                @* commented for now, i dont think we need this feature *@
+                @* <p class="stage-hint"> *@
+                @*     Unlocks when all @StageName(project.Stage) steps are done · @project.ItemsLeft @(project.ItemsLeft == 1 ? "item" : "items") left *@
+                @* </p> *@
             </div>
         </div>
 
@@ -72,7 +78,7 @@
                     <h3>Items</h3>
                     <CountBadge Text="@project.Items.Count.ToString()" />
                     @* TODO: adding items to an existing project has no use case yet *@
-                    <button class="btn add-item" disabled>+ Add Item</button>
+                    <button class="btn add-item" @onclick ="() => addItemOpen = true">+ Add Item</button>
                 </div>
 
                 @if (project.Items.Count == 0)
@@ -124,7 +130,13 @@
                 }
                 else
                 {
-                    <h3>@selected.ItemName</h3>
+                    <div class="steps-title-row">
+                        <h3>@selected.ItemName</h3>
+                        @if (IsAdmin)
+                        {
+                            <button class="btn" @onclick="OpenItemEdit">Edit item</button>
+                        }
+                    </div>
                     <p class="steps-sub">Qty @selected.Amount</p>
 
                     <div class="workflow-progress">
@@ -179,6 +191,19 @@
                        EmployeeId="userId"
                        OnSaved="StepSavedAsync"
                        OnClose="() => stepEditOpen = false" />
+
+        <EditProjectItemModal IsOpen="itemEditOpen"
+                              ProjectId="Id"
+                              Item="selected"
+                              EmployeeId="userId"
+                              OnSaved="ItemSavedAsync"
+                              OnClose="() => itemEditOpen = false" />
+
+        <AddItemModal IsOpen="addItemOpen"
+                      ProjectId="project.Id"
+                      ProjectName="@project.Name"
+                      OnSuccess="ItemAddedAsync"
+                      OnClose="() => addItemOpen = false" />
     }
 </section>
 
@@ -195,12 +220,23 @@
     private long? completingStepId;
     private bool stepEditOpen;
     private ProjectDetailsStepDto? editingStep;
+    private bool itemEditOpen;
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private ClaimsPrincipal user = new();
     private long userId;
 
     private bool IsAdmin => user.IsInRole("ADMIN");
+    private bool addItemOpen;
+
+    private async Task ItemAddedAsync()
+    {
+        addItemOpen = false;
+        successMessage = "Item added. ";
+        await LoadProjectAsync();
+        selected = project?.Items.LastOrDefault();
+
+    }
 
     private record StepRow(int Number, ProjectDetailsStepDto Step, ProjectStepRow.StepState State);
     private record StageGroup(StageStatus Stage, List<StepRow> Rows, string Status, string StatusClass);
@@ -297,6 +333,27 @@
         return Task.CompletedTask;
     }
 
+    private void OpenItemEdit()
+    {
+        stepError = null;
+        successMessage = null;
+        if (selected?.Completed == true)
+        {
+            stepError = "Completed items cannot be edited.";
+            return;
+        }
+        itemEditOpen = true;
+    }
+
+    private Task ItemSavedAsync(ProjectDetailsDto updated)
+    {
+        itemEditOpen = false;
+        project = updated;
+        selected = project.Items.FirstOrDefault(i => i.Id == selected?.Id) ?? project.Items.FirstOrDefault();
+        successMessage = $"Item {selected?.ItemName} was updated.";
+        return Task.CompletedTask;
+    }
+
     private static string? DetailsText(ProjectDetailsStepDto step)
     {
         var parts = new List<string>();
@@ -366,4 +423,48 @@
     };
 
     private static string Date(DateOnly date) => date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+
+    // All steps of the project's current stage, across every item, are completed
+    private bool isCurrentStageCompleted => project is not null
+                                            && project.Items
+                                                .SelectMany(i => i.Steps)
+                                                .Where(s => s.Stage == project.Stage)
+                                                .All(s => s.IsCompleted == true);
+
+    private bool canGoBack => project is not null && project.Stage != StageStatus.PLANNING_AND_BUDGET;
+    private bool canGoNext => project is not null
+                              && project.Stage is not (StageStatus.AFTERSERVICE or StageStatus.CLOSURE)
+                              && isCurrentStageCompleted;
+
+    private async Task NextStageAsync()
+    {
+        stepError = null;
+        successMessage = null;
+        try
+        {
+            await ProjectService.NextStepAsync(Id);
+            await LoadProjectAsync();
+            successMessage = $"Project moved to {StageName(project!.Stage)}.";
+        }
+        catch (ApiException ex)
+        {
+            stepError = ex.Message;
+        }
+    }
+    
+    private async Task PreviousStageAsync()
+    {
+        stepError = null;
+        successMessage = null;
+        try
+        {
+            await ProjectService.PreviousStepAsync(Id);
+            await LoadProjectAsync();
+            successMessage = $"Project moved to {StageName(project!.Stage)}.";
+        }
+        catch (ApiException ex)
+        {
+            stepError = ex.Message;
+        }
+    }
 }

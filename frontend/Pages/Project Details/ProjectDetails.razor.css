@@ -83,6 +83,7 @@
   font-weight: 500;
   color: #111827;
   cursor: pointer;
+  width: auto;
 }
 .btn:hover:not(:disabled) { background: #f3f4f6; }
 .btn-primary { border-color: #2b5b8c; background: #2b5b8c; color: #ffffff; }
@@ -199,4 +200,21 @@
   border-radius: 8px;
   background: #e8f5e9;
   color: #2e7d32;
+}
+
+.steps-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.steps-title-row h3 {
+  flex: 1;
+}
+
+.steps-title-row .btn {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 6px 14px;
 }

@@ -3,7 +3,9 @@ package dk.via.solutec.Service.Project;
 import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
+import dk.via.solutec.DTOs.Project.ProjectItemStepRequestDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
+import dk.via.solutec.DTOs.Project.UpdateProjectItemDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
 import dk.via.solutec.Model.*;
 import dk.via.solutec.Model.Employee.Employee;
@@ -25,6 +27,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
+import java.util.Map;
+import java.util.HashSet;
+import java.util.HashMap;
 
 @Service
 public class ProjectServiceImpl implements ProjectService {
@@ -177,6 +183,16 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public Project nextStage(Long id) {
         Project project = getProjectById(id);
+        long unfinished = project.getItems().stream()
+            .flatMap(item -> item.getSteps().stream())
+            .filter(step -> step.getStage() == project.getStage())
+            .filter(step -> !Boolean.TRUE.equals(step.getIsCompleted()))
+            .count();
+        if (unfinished > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "All steps of the current stage must be completed before moving to the next stage ("
+                    + unfinished + " still open).");
+        }
         try {
             project.nextStage();
         } catch (IllegalStateException e) {
@@ -233,7 +249,7 @@ public class ProjectServiceImpl implements ProjectService {
         }
         if (step.getStage().ordinal() > project.getStage().ordinal()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "This step's stage has not started yet. Move the project to that stage first.");
+                "This step's stage has not started yet. Move the project to that stage first.");
         }
         if (employee.getRole() != Role.ADMIN && employee.getRole() != step.getRoleAssigned()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only complete steps assigned to your role.");
@@ -310,5 +326,112 @@ public class ProjectServiceImpl implements ProjectService {
             }
         }
         return dates;
+    }
+
+    @Override
+    @Transactional
+    public Project updateProjectItem(Long projectId, Long projectItemId, UpdateProjectItemDto request) {
+        Project project = getProjectById(projectId);
+        Employee employee = findEmployee(request.employeeId());
+        if (employee.getRole() != Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only administrators can edit items.");
+        }
+
+        ProjectItem item = project.getItems().stream()
+            .filter(i -> i.getId().equals(projectItemId))
+            .findFirst()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found in this project"));
+
+        List<ProjectStep> current = item.getSteps();
+        if (!current.isEmpty() && current.stream().allMatch(s -> Boolean.TRUE.equals(s.getIsCompleted()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Completed items cannot be edited.");
+        }
+
+        if (request.amount() == null || request.amount() < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be at least 1.");
+        }
+
+        List<ProjectItemStepRequestDto> stepRequests = request.steps() == null ? List.of() : request.steps();
+        if (stepRequests.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The workflow must contain at least one step.");
+        }
+
+        Set<String> names = new HashSet<>();
+        for (ProjectItemStepRequestDto stepRequest : stepRequests) {
+            if (stepRequest.title() == null || stepRequest.title().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Step name is required.");
+            }
+            if (stepRequest.stage() == null || stepRequest.roleAssigned() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each step needs a stage and a role.");
+            }
+            if (!names.add(stepRequest.title().trim().toLowerCase())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Step names must be unique.");
+            }
+        }
+
+        boolean anyCompleted = current.stream().anyMatch(s -> Boolean.TRUE.equals(s.getIsCompleted()));
+        if (!request.itemId().equals(item.getItem().getId())) {
+            if (anyCompleted) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The item type can't be changed after steps have been completed.");
+            }
+            Item newType = itemRepository.findById(request.itemId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item type not found"));
+            item.setItem(newType);
+        }
+
+        Map<Long, ProjectStep> stepsById = new HashMap<>();
+        for (ProjectStep step : current) {
+            stepsById.put(step.getId(), step);
+        }
+
+        List<ProjectStep> updated = new ArrayList<>();
+        for (ProjectItemStepRequestDto stepRequest : stepRequests) {
+            String title = stepRequest.title().trim();
+
+            if (stepRequest.id() == null) {
+                ProjectStep newStep = new ProjectStep();
+                newStep.setTitle(title);
+                newStep.setStage(stepRequest.stage());
+                newStep.setRoleAssigned(stepRequest.roleAssigned());
+                newStep.setIsCompleted(false);
+                updated.add(newStep);
+                continue;
+            }
+
+            ProjectStep existing = stepsById.get(stepRequest.id());
+            if (existing == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A step does not belong to this item.");
+            }
+
+            if (Boolean.TRUE.equals(existing.getIsCompleted())) {
+                String oldTitle = existing.getTitle() == null ? "" : existing.getTitle().trim();
+                if (!oldTitle.equals(title)
+                    || existing.getStage() != stepRequest.stage()
+                    || existing.getRoleAssigned() != stepRequest.roleAssigned()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Completed steps cannot be removed, renamed or reordered.");
+                }
+            } else {
+                existing.setTitle(title);
+                existing.setStage(stepRequest.stage());
+                existing.setRoleAssigned(stepRequest.roleAssigned());
+            }
+            updated.add(existing);
+        }
+
+        List<ProjectStep> completedBefore = current.stream()
+            .filter(s -> Boolean.TRUE.equals(s.getIsCompleted())).toList();
+        List<ProjectStep> completedAfter = updated.stream()
+            .filter(s -> Boolean.TRUE.equals(s.getIsCompleted())).toList();
+        if (!completedBefore.equals(completedAfter)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Completed steps cannot be removed, renamed or reordered.");
+        }
+
+        item.setAmount(request.amount());
+        current.clear();
+        current.addAll(updated);
+        return projectRepository.save(project);
     }
 }

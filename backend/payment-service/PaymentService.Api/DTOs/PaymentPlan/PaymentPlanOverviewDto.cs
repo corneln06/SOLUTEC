@@ -7,5 +7,9 @@ public record PaymentPlanOverviewDto(
     int PaidCount,
     int TotalCount,
     int OverdueCount,
+    decimal BudgetWithoutTax,
+    decimal TaxRate,
+    decimal Budget,
+    decimal Paid,
     decimal Outstanding
 );

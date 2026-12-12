@@ -7,6 +7,7 @@ import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
 import dk.via.solutec.Messaging.EventPublisher;
 import dk.via.solutec.Model.Employee.Employee;
+import dk.via.solutec.DTOs.Project.UpdateProjectItemDto;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Model.ProjectStep;
 import dk.via.solutec.Repository.EmployeeRepository;
@@ -96,6 +97,13 @@ public class ProjectController {
         @Valid @RequestBody UpdateProjectStepDto request) {
         Project project = projectService.updateStep(id, stepId, request);
         return ProjectDetailsDto.from(project);
+    }
+
+    @Operation(summary = "Update an item of the project")
+    @PutMapping("/{id}/items/{projectItemId}")
+    public ProjectDetailsDto updateProjectItem(@PathVariable Long id, @PathVariable Long projectItemId,
+        @Valid @RequestBody UpdateProjectItemDto request) {
+        return ProjectDetailsDto.from(projectService.updateProjectItem(id, projectItemId, request));
     }
 
     @Operation(summary = "Delete a project")
