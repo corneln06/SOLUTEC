@@ -40,8 +40,16 @@
             <div class="header-top">
                 <div class="title-row">
                     <h2>@project.Name</h2>
-                    <span class="stage-badge">@StageName(project.Stage)</span>
-                    <span class="days-badge @(DaysLeft < 0 ? "days-overdue" : "")">@DaysLeftText</span>
+                    @if (selected.StepsDone != selected.StepsTotal)
+                    {
+                        <span class="stage-badge">@StageName(project.Stage)</span>
+                        <span class="days-badge @(DaysLeft < 0 ? "days-overdue" : "")">@DaysLeftText</span>
+                    } 
+                    @if (selected.StepsDone == selected.StepsTotal)
+                    {
+                        <span class="done-badge">COMPLETED</span>
+                    } 
+                    
                 </div>
                 <div class="header-actions">
                     @if (IsAdmin)
