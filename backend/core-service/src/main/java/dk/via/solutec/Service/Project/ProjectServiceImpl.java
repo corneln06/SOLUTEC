@@ -1,12 +1,8 @@
 package dk.via.solutec.Service.Project;
 
 import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
-import dk.via.solutec.DTOs.Project.CreateProjectDto;
-import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
-import dk.via.solutec.DTOs.Project.ProjectItemStepRequestDto;
-import dk.via.solutec.DTOs.Project.UpdateProjectDto;
-import dk.via.solutec.DTOs.Project.UpdateProjectItemDto;
-import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
+import dk.via.solutec.DTOs.Project.*;
+import dk.via.solutec.Messaging.EventPublisher;
 import dk.via.solutec.Model.*;
 import dk.via.solutec.Model.Employee.Employee;
 import dk.via.solutec.Model.Project.AfterServiceState;
@@ -24,13 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Set;
-import java.util.Map;
-import java.util.HashSet;
-import java.util.HashMap;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 
 @Service
 public class ProjectServiceImpl implements ProjectService {
@@ -433,5 +426,47 @@ public class ProjectServiceImpl implements ProjectService {
         current.clear();
         current.addAll(updated);
         return projectRepository.save(project);
+    }
+    @Override
+    @Transactional
+    public List<UpcomingDeadlineDto> getUpcomingDeadlines(int daysAhead) {
+        LocalDate today = LocalDate.now();
+        LocalDate limit = today.plusDays(daysAhead);
+
+        return projectRepository.findAll().stream()
+            .map(project -> toUpcomingDeadline(project, today))
+            .filter(Objects::nonNull)
+            .filter(d -> !d.deadline().isBefore(today) && !d.deadline().isAfter(limit))
+            .toList();
+    }
+
+    private UpcomingDeadlineDto toUpcomingDeadline(Project project, LocalDate today) {
+        LocalDate deadline = toLocalDate(project.getProjectDeadline());
+        if (deadline == null) return null;
+
+        List<String> roles = project.getItems().stream()
+            .flatMap(item -> item.getSteps().stream())
+            .filter(step -> step.getStage() == project.getStage())
+            .filter(step -> !Boolean.TRUE.equals(step.getIsCompleted()))
+            .map(ProjectStep::getRoleAssigned)
+            .filter(role -> role != null && role != Role.ADMIN)
+            .distinct()
+            .map(Enum::name)
+            .toList();
+
+        if (roles.isEmpty()) return null;
+
+        return new UpcomingDeadlineDto(
+            project.getId(),
+            project.getName(),
+            deadline,
+            (int) ChronoUnit.DAYS.between(today, deadline), EventPublisher.stageName(project.getStage()),
+            roles);
+    }
+
+    private static LocalDate toLocalDate(Date date) {
+        if (date == null) return null;
+        if (date instanceof java.sql.Date sqlDate) return sqlDate.toLocalDate();
+        return date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 }

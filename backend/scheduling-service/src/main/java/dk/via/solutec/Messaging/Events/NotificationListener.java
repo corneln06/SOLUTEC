@@ -64,7 +64,7 @@ public class NotificationListener
       case "BUILDING" -> "Building";
       case "INSTALL" -> "Install";
       case "CLOSURE" -> "Closure";
-      case "AFTERSERVICE" -> "Afterservice";
+      case "AFTERSERVICE" -> "After service";
       default -> stage;
     };
 

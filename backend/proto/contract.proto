@@ -9,6 +9,7 @@ package solutec.project;
 service ProjectService {
   rpc GetProject (GetProjectRequest) returns (ProjectSummary);
   rpc GetProjects (GetProjectsRequest) returns (GetProjectsResponse);
+  rpc GetUpcomingDeadlines (GetUpcomingDeadlinesRequest) returns (GetUpcomingDeadlinesResponse);
 }
 
 message GetProjectRequest {
@@ -28,4 +29,20 @@ message ProjectSummary {
   string name = 2;
   reserved 3;
   reserved "client_name";
+}
+message GetUpcomingDeadlinesRequest {
+  int32 days_ahead = 1;
+}
+
+message GetUpcomingDeadlinesResponse {
+  repeated UpcomingDeadline deadlines = 1;
+}
+
+message UpcomingDeadline {
+  int64 project_id = 1;
+  string project_name = 2;
+  string deadline = 3;
+  int32 days_left = 4;
+  string stage = 5;
+  repeated string roles = 6;
 }

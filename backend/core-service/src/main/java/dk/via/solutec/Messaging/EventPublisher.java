@@ -1,6 +1,7 @@
 package dk.via.solutec.Messaging;
 
 import dk.via.solutec.Model.Employee.Employee;
+import dk.via.solutec.Model.Project.StageStatus;
 import dk.via.solutec.Model.ProjectStep;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Model.Role;
@@ -15,6 +16,7 @@ import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+
 
 @Component
 public class EventPublisher {
@@ -52,7 +54,7 @@ public class EventPublisher {
   public void stageMoved(Project project, Long employeeId) {
     try {
       send(RabbitConfiguration.PROJECT_UPDATED_KEY, new ProjectUpdatedEvent(id(), project.getId(), project.getName(),
-          "Moved to stage " + project.getStage(), employeeId));
+          "Moved to stage " + stageName(project.getStage()), employeeId));
 
       List<String> roles = project.getItems().stream()
           .flatMap(item -> item.getSteps().stream())
@@ -85,5 +87,14 @@ public class EventPublisher {
     if (date == null) return null;
     if (date instanceof java.sql.Date sqlDate) return sqlDate.toLocalDate();
     return date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+  }
+  public static String stageName(StageStatus stage) {
+    return switch (stage) {
+      case PLANNING_AND_BUDGET -> "Planning & budget";
+      case BUILDING -> "Building";
+      case INSTALL -> "Install";
+      case CLOSURE -> "Closure";
+      case AFTERSERVICE -> "Afterservice";
+    };
   }
 }
