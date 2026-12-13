@@ -62,9 +62,12 @@ public class HttpProjectService : IProjectService
         return (await response.Content.ReadFromJsonAsync<ProjectDetailsDto>())!;
     }
     
-    public async Task NextStepAsync(long id)
+    public async Task NextStepAsync(long id, long? employeeId)
     {
-        var response = await SendAsync(() => http.PostAsync($"{Url}/{id}/next-stage", null));
+        var url = $"{Url}/{id}/next-stage";
+        if (employeeId is not null) url += $"?employeeId={employeeId}";
+        Console.WriteLine($"[NEXT-STAGE] url = {url}");
+        var response = await SendAsync(() => http.PostAsync(url, null));
         await EnsureSuccessAsync(response);
     }
     
@@ -119,4 +122,5 @@ public class HttpProjectService : IProjectService
             throw new ApiException("Can't reach the server. Try again in a moment.");
         }
     }
+    
 }

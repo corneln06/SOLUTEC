@@ -59,8 +59,9 @@
         role = state.User.FindFirst(ClaimTypes.Role)?.Value;
         if (long.TryParse(state.User.FindFirst("Id")?.Value, out var id))
             userId = id;
+        Console.WriteLine($"[BELL] role = {role}, userId = {userId}");
         if (role is null) return;
-
+        
         await LoadAsync();
         _ = PollAsync();
     }

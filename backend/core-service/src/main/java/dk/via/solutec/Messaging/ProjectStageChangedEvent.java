@@ -3,6 +3,6 @@ package dk.via.solutec.Messaging;
 import java.time.LocalDate;
 import java.util.List;
 
-public record ProjectStageChangedEvent(String eventId, long projectId, String projectName, String stage, LocalDate deadline, List<String> roles, Long actorId)
+public record ProjectStageChangedEvent(String eventId, Long projectId, String projectName, String stage, LocalDate deadline, List<String> roles, Long actorId)
 {
 }
