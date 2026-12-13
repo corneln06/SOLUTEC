@@ -123,8 +123,6 @@
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
-    private long? currentUserId;
-    
     // variables for reordering
     private bool isEditing;
     private List<StepDto>? orderBeforeReorder;
@@ -148,10 +146,6 @@
     // Functions to load data when opening app
     protected override async Task OnInitializedAsync()
     {
-        var user = (await AuthState).User;
-        if (long.TryParse(user.FindFirst("Id")?.Value, out var id))
-            currentUserId = id;
-
         await LoadItemsAsync();
         await LoadProviderAsync();
     }

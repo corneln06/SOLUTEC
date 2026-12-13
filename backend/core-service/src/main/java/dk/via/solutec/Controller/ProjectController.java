@@ -5,6 +5,7 @@ import dk.via.solutec.DTOs.Project.CreateProjectDto;
 import dk.via.solutec.DTOs.Project.ProjectDetailsDto;
 import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
 import dk.via.solutec.DTOs.Project.UpdateProjectDto;
+import dk.via.solutec.Messaging.EventPublisher;
 import dk.via.solutec.DTOs.Project.UpdateProjectItemDto;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Service.Project.ProjectService;
@@ -18,7 +19,6 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
 
 import java.net.URI;
-import java.security.Provider;
 import java.util.List;
 import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 
@@ -30,6 +30,7 @@ import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final EventPublisher eventPublisher;
 
     @Operation(summary = "Get all projects as dashboard cards, sorted by deadline")
     @GetMapping
@@ -63,27 +64,30 @@ public class ProjectController {
     @Operation(summary = "Update a project")
     @PutMapping("/{id}")
     public Project update(@PathVariable Long id,@Valid @RequestBody UpdateProjectDto request) {
-        return projectService.updateProject(id, request);
+      return projectService.updateProject(id, request);
     }
 
     @Operation(summary = "Add an item to a project")
     @PostMapping("/{id}/items")
     public Project addItem(@PathVariable Long id, @Valid @RequestBody CreateProjectItemDto request) {
-        return projectService.addItem(id, request);
+      return projectService.addItem(id, request);
     }
 
     @Operation(summary = "Mark a step of the project as completed")
     @PostMapping("/{id}/steps/{stepId}/complete")
     public ProjectDetailsDto completeStep(@PathVariable Long id, @PathVariable Long stepId,
         @Valid @RequestBody CompleteStepDto request) {
-        return ProjectDetailsDto.from(projectService.completeStep(id, stepId, request.employeeId()));
+        Project project = projectService.completeStep(id, stepId, request.employeeId());
+        eventPublisher.stepCompleted(project, stepId, request.employeeId());
+        return ProjectDetailsDto.from(project);
     }
 
     @Operation(summary = "Update a step of the project")
     @PutMapping("/{id}/steps/{stepId}")
     public ProjectDetailsDto updateStep(@PathVariable Long id, @PathVariable Long stepId,
         @Valid @RequestBody UpdateProjectStepDto request) {
-        return ProjectDetailsDto.from(projectService.updateStep(id, stepId, request));
+        Project project = projectService.updateStep(id, stepId, request);
+        return ProjectDetailsDto.from(project);
     }
 
     @Operation(summary = "Update an item of the project")
@@ -103,8 +107,10 @@ public class ProjectController {
 
     @Operation(summary = "Move the project to the next stage")
     @PostMapping("/{id}/next-stage")
-    public Project nextStage(@PathVariable Long id) {
-        return projectService.nextStage(id);
+    public Project nextStage(@PathVariable Long id, @RequestParam(required = false) Long employeeId) {
+        Project project = projectService.nextStage(id);
+        eventPublisher.stageMoved(project, employeeId);
+        return project;
     }
 
     @Operation(summary = "Move the project to the previous stage")

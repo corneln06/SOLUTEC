@@ -79,7 +79,7 @@
                     <h3>Items</h3>
                     <CountBadge Text="@project.Items.Count.ToString()" />
                     @* TODO: adding items to an existing project has no use case yet *@
-                    <button class="btn add-item" @onclick ="() => addItemOpen = true">+ Add Item</button>
+                    <button class="btn add-item" @onclick="() => addItemOpen = true">+ Add Item</button>
                 </div>
 
                 @if (project.Items.Count == 0)
@@ -171,7 +171,8 @@
                                                 OnComplete="() => CompleteStepAsync(row.Step)"
                                                 DetailsText="@DetailsText(row.Step)"
                                                 CanEdit="CanComplete(row.Step)"
-                                                OnEdit="() => OpenStepEdit(row.Step)" />                            }
+                                                OnEdit="() => OpenStepEdit(row.Step)" />
+                            }
                         </div>
                     }
                 }
@@ -183,8 +184,7 @@
                           Locations="locations"
                           OnSuccess="ProjectUpdatedAsync"
                           OnClose="() => editOpen = false" />
-        
-        
+
         <EditStepModal IsOpen="stepEditOpen"
                        ProjectId="Id"
                        Step="editingStep"
@@ -237,7 +237,6 @@
         successMessage = "Item added. ";
         await LoadProjectAsync();
         selected = project?.Items.LastOrDefault();
-
     }
 
     private record StepRow(int Number, ProjectDetailsStepDto Step, ProjectStepRow.StepState State);
@@ -246,7 +245,8 @@
     protected override async Task OnParametersSetAsync()
     {
         user = (await AuthState).User;
-        long.TryParse(user.FindFirst("Id")?.Value, out userId);
+        if (long.TryParse(user.FindFirst("Id")?.Value, out var id))
+            userId = id;
         await LoadProjectAsync();
     }
 
@@ -318,7 +318,7 @@
             completingStepId = null;
         }
     }
-    
+
     private void OpenStepEdit(ProjectDetailsStepDto step)
     {
         stepError = null;
@@ -445,7 +445,7 @@
         successMessage = null;
         try
         {
-            await ProjectService.NextStepAsync(Id);
+            await ProjectService.NextStepAsync(Id, userId);
             await LoadProjectAsync();
             successMessage = $"Project moved to {StageName(project!.Stage)}.";
         }
@@ -454,7 +454,7 @@
             stepError = ex.Message;
         }
     }
-    
+
     private async Task PreviousStageAsync()
     {
         stepError = null;

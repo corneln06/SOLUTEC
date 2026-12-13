@@ -1,12 +1,10 @@
 package dk.via.solutec.grpc;
 
-import com.solutec.core.grpc.GetProjectRequest;
-import com.solutec.core.grpc.GetProjectsRequest;
-import com.solutec.core.grpc.GetProjectsResponse;
-import com.solutec.core.grpc.ProjectServiceGrpc;
-import com.solutec.core.grpc.ProjectSummary;
+import com.solutec.core.grpc.*;
+import dk.via.solutec.DTOs.Project.UpcomingDeadlineDto;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Repository.ProjectRepository;
+import dk.via.solutec.Service.Project.ProjectService;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import org.springframework.grpc.server.service.GrpcService;
@@ -18,9 +16,11 @@ import java.util.Map;
 public class ProjectGrpcService extends ProjectServiceGrpc.ProjectServiceImplBase {
 
     private final ProjectRepository projectRepository;
+    private final ProjectService projectService;
 
-    public ProjectGrpcService(ProjectRepository projectRepository) {
+    public ProjectGrpcService(ProjectRepository projectRepository, ProjectService projectService) {
         this.projectRepository = projectRepository;
+        this.projectService = projectService;
     }
 
     @Override
@@ -58,11 +58,29 @@ public class ProjectGrpcService extends ProjectServiceGrpc.ProjectServiceImplBas
         responseObserver.onNext(response.build());
         responseObserver.onCompleted();
     }
-
     private ProjectSummary toSummary(Project project) {
         return ProjectSummary.newBuilder()
             .setId(project.getId())
             .setName(project.getName() == null ? "" : project.getName())
             .build();
+    }
+    @Override
+    public void getUpcomingDeadlines(GetUpcomingDeadlinesRequest request,
+        StreamObserver<GetUpcomingDeadlinesResponse> responseObserver) {
+        int daysAhead = request.getDaysAhead() > 0 ? request.getDaysAhead() : 3;
+
+        GetUpcomingDeadlinesResponse.Builder response = GetUpcomingDeadlinesResponse.newBuilder();
+        for (UpcomingDeadlineDto d : projectService.getUpcomingDeadlines(daysAhead)) {
+            response.addDeadlines(UpcomingDeadline.newBuilder()
+                .setProjectId(d.projectId())
+                .setProjectName(d.projectName())
+                .setDeadline(d.deadline().toString())
+                .setDaysLeft(d.daysLeft())
+                .setStage(d.stage())
+                .addAllRoles(d.roles()));
+        }
+
+        responseObserver.onNext(response.build());
+        responseObserver.onCompleted();
     }
 }

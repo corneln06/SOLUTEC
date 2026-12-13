@@ -1,14 +1,10 @@
 package dk.via.solutec.Service.Project;
 
 import dk.via.solutec.DTOs.Item.CreateProjectItemDto;
-import dk.via.solutec.DTOs.Project.CreateProjectDto;
-import dk.via.solutec.DTOs.Project.ProjectSummaryDto;
-import dk.via.solutec.DTOs.Project.UpdateProjectDto;
-import dk.via.solutec.DTOs.Project.UpdateProjectItemDto;
+import dk.via.solutec.DTOs.Project.*;
 import dk.via.solutec.Model.Project.Project;
 
 import java.util.List;
-import dk.via.solutec.DTOs.Project.UpdateProjectStepDto;
 
 public interface ProjectService {
 
@@ -24,4 +20,5 @@ public interface ProjectService {
   Project completeStep(Long projectId, Long stepId, Long employeeId);
   Project updateStep(Long projectId, Long stepId, UpdateProjectStepDto request);
   Project updateProjectItem(Long projectId, Long projectItemId, UpdateProjectItemDto request);
+  List<UpcomingDeadlineDto> getUpcomingDeadlines(int daysAhead);
 }
