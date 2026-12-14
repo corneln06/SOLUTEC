@@ -56,8 +56,7 @@
                     {
                         <button class="btn" @onclick="OpenEdit">Edit</button>
                     }
-                    @* TODO: needs its own use case; POST api/v1/projects/{id}/next-stage already exists *@
-                    @if (IsAdmin && (project.Stage != StageStatus.AFTERSERVICE))
+                    @if (IsAdmin && (project.Stage != StageStatus.AFTERSERVICE) && !ProjectCompleted)
                     {
                         <button class="btn btn-primary" disabled="@(!canGoBack)" @onclick="PreviousStageAsync">← Move to previous stage</button>
                         <button class="btn btn-primary" disabled="@(!canGoNext)" @onclick="NextStageAsync">Move to next stage →</button>
