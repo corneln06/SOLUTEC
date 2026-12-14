@@ -7,6 +7,7 @@ import dk.via.solutec.Model.Location;
 import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Repository.LocationRepository;
 import dk.via.solutec.Repository.ProjectRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -58,6 +59,8 @@ public class LocationServiceImpl implements LocationService{
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
+
+    @Transactional
     public void updateLocation(String currentName, UpdateLocationDto request) {
         Location existing = locationRepository.findAll().stream()
             .filter(l -> l.getLocation().equalsIgnoreCase(currentName))

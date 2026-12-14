@@ -6,6 +6,7 @@ import dk.via.solutec.Model.ProjectStep;
 import dk.via.solutec.Model.Provider;
 import dk.via.solutec.Repository.ProjectStepRepository;
 import dk.via.solutec.Repository.ProviderRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ public class ProviderServiceImpl implements ProviderService {
 
     }
 
+    @Transactional
     public void updateProvider(String currentName, UpdateProviderDto request) {
         Provider existing = providerRepository.findAll().stream()
                 .filter(l -> l.getProviderName().equalsIgnoreCase(currentName))
@@ -65,7 +67,6 @@ public class ProviderServiceImpl implements ProviderService {
                 step.setProvider(renamed);
             }
             projectStepRepository.flush();
-            providerRepository.save(new Provider(newName));
             providerRepository.delete(existing);
         }
     }

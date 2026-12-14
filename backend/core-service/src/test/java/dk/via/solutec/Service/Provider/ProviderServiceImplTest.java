@@ -27,6 +27,7 @@ class ProviderServiceImplTest {
 
     @Mock
     private ProviderRepository providerRepository;
+    @Mock
     private ProjectStepRepository projectStepRepository;
 
     private ProviderServiceImpl providerService;

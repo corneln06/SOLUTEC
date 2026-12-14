@@ -40,15 +40,15 @@
             <div class="header-top">
                 <div class="title-row">
                     <h2>@project.Name</h2>
-                    @if (selected.StepsDone != selected.StepsTotal)
+                    @if (ProjectCompleted)
+                    {
+                        <span class="done-badge">COMPLETED</span>
+                    }
+                    else
                     {
                         <span class="stage-badge">@StageName(project.Stage)</span>
                         <span class="days-badge @(DaysLeft < 0 ? "days-overdue" : "")">@DaysLeftText</span>
-                    } 
-                    @if (selected.StepsDone == selected.StepsTotal)
-                    {
-                        <span class="done-badge">COMPLETED</span>
-                    } 
+                    }
                     
                 </div>
                 <div class="header-actions">
@@ -221,6 +221,10 @@
 
     private ProjectDetailsDto? project;
     private ProjectDetailsItemDto? selected;
+
+    private bool ProjectCompleted => project is not null
+                                     && project.Items.Any()
+                                     && project.Items.All(i => i.StepsDone == i.StepsTotal);
     private string? pageError;
     private string? successMessage;
     private List<LocationDto> locations = new();
