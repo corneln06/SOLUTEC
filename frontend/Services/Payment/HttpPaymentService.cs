@@ -74,4 +74,10 @@ public class HttpPaymentService : IPaymentService
     {
         await SendAsync(() => http.PutAsJsonAsync($"payment-plans/{paymentPlanId}", request));
     }
+
+    public async Task<decimal> GetProjectBudgetAsync(long projectId)
+    {
+        var response = await SendAsync(() => http.GetAsync($"payment-plans/project/{projectId}/budget"));
+        return await response.Content.ReadFromJsonAsync<decimal>();
+    }
 }

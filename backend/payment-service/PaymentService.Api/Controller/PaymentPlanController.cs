@@ -198,6 +198,24 @@ public class PaymentPlanController : ControllerBase
         }
     }
 
+    [HttpGet("project/{projectId:long}/budget")]
+    public async Task<ActionResult<decimal>> GetBudgetByProjectIdAsync([FromRoute] long projectId)
+    {
+        try
+        {
+            decimal budget = await paymentPlanRepository.GetBudgetByProjectIdAsync(projectId);
+            return Ok(budget);
+        }
+        catch (InvalidOperationException e)
+        {
+            return NotFound(e.Message);
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, e.Message);
+        }
+    }
+
     private static PaymentPlanDto ToDto(PaymentPlan paymentPlan)
     {
         return new PaymentPlanDto(

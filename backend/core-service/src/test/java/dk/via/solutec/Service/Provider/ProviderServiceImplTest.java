@@ -2,6 +2,7 @@ package dk.via.solutec.Service.Provider;
 
 import dk.via.solutec.DTOs.Provider.CreateProviderDto;
 import dk.via.solutec.Model.Provider;
+import dk.via.solutec.Repository.ProjectStepRepository;
 import dk.via.solutec.Repository.ProviderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,12 +27,14 @@ class ProviderServiceImplTest {
 
     @Mock
     private ProviderRepository providerRepository;
+    @Mock
+    private ProjectStepRepository projectStepRepository;
 
     private ProviderServiceImpl providerService;
 
     @BeforeEach
     void setUp() {
-        providerService = new ProviderServiceImpl(providerRepository);
+        providerService = new ProviderServiceImpl(providerRepository, projectStepRepository);
     }
 
     private void saveReturnsWhatItGets() {

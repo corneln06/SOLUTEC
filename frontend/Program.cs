@@ -27,7 +27,7 @@ builder.Services.AddHttpClient<ILocationService, HttpLocationService>(client =>
 builder.Services.AddHttpClient<IProviderService, HttpProviderService>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Gateway:BaseUrl"]!);
-    client.Timeout = TimeSpan.FromSeconds(10);
+    client.Timeout = TimeSpan.FromSeconds(30);
 });
 // Employees (Users page), same base address as the auth service
 builder.Services.AddHttpClient<IEmployeeService, HttpEmployeeService>(c =>

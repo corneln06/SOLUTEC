@@ -7,6 +7,8 @@
        Model="form"
        PrimaryText="@(IsEditing ? "Save changes" : "Add location")"
        PrimaryDisabled="@(Duplicate is not null)"
+       Busy="saving"
+       BusyText="@(IsEditing ? "Saving..." : "Adding...")"
        OnSubmit="SaveAsync"
        OnClose="OnClose"
        Width="780px">
@@ -150,6 +152,7 @@
     private LocationDto? loadedLocation;
     private LocationDto? locationToDelete;
     private bool deleting;
+    private bool saving;
 
     private bool IsEditing => Location is not null;
 
@@ -230,12 +233,17 @@
 
     private async Task SaveAsync()
     {
-        if (Duplicate is not null) return;
+        if (Duplicate is not null || saving) return;
 
-        var dto = new LocationDto(
-            TrimmedName);
-
-        await OnSave.InvokeAsync(dto);
+        saving = true;
+        try
+        {
+            await OnSave.InvokeAsync(new LocationDto(TrimmedName));
+        }
+        finally
+        {
+            saving = false;
+        }
     }
 
     private static string ProjectsLabel(int count) => count == 1 ? "1 project" : $"{count} projects";

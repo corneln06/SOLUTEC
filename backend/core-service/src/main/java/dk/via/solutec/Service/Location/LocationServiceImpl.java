@@ -4,8 +4,10 @@ import dk.via.solutec.DTOs.Location.CreateLocationDto;
 import dk.via.solutec.DTOs.Location.LocationDto;
 import dk.via.solutec.DTOs.Location.UpdateLocationDto;
 import dk.via.solutec.Model.Location;
+import dk.via.solutec.Model.Project.Project;
 import dk.via.solutec.Repository.LocationRepository;
 import dk.via.solutec.Repository.ProjectRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -57,6 +59,8 @@ public class LocationServiceImpl implements LocationService{
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
+
+    @Transactional
     public void updateLocation(String currentName, UpdateLocationDto request) {
         Location existing = locationRepository.findAll().stream()
             .filter(l -> l.getLocation().equalsIgnoreCase(currentName))
@@ -78,9 +82,12 @@ public class LocationServiceImpl implements LocationService{
         if (newName.equals(existing.getLocation())) {
             locationRepository.save(existing);
         } else {
+            Location renamed = locationRepository.save(new Location(newName));
+            for (Project project : projectRepository.findAllByLocation(existing)) {
+                project.setLocation(renamed);
+            }
+            projectRepository.flush();
             locationRepository.delete(existing);
-            locationRepository.flush();
-            locationRepository.save(new Location(newName));
         }
     }
 }

@@ -13,5 +13,6 @@ import java.util.List;
 public interface ProjectRepository extends JpaRepository<Project, Long> {
     boolean existsByName(String name);
     long countByLocation(Location location);
+    List<Project> findAllByLocation(Location location);
     
 }

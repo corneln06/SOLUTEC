@@ -24,44 +24,6 @@
   text-align: center;
 }
 
-.bell-dropdown {
-  position: absolute;
-  right: 0;
-  top: 110%;
-  width: 320px;
-  max-height: 400px;
-  overflow-y: auto;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  z-index: 100;
-}
-
-.bell-header {
-  padding: 12px 16px;
-  font-weight: 600;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.bell-empty {
-  padding: 16px;
-  color: #6b7280;
-  margin: 0;
-}
-
-.bell-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 12px 16px;
-  background: none;
-  border: none;
-  border-bottom: 1px solid #f3f4f6;
-  text-align: left;
-  cursor: pointer;
-}
 .bell-backdrop {
   position: fixed;
   inset: 0;
@@ -69,7 +31,98 @@
   background: transparent;
 }
 
+.bell-dropdown {
+  position: absolute;
+  right: 0;
+  top: 110%;
+  width: 380px;
+  max-height: 520px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  z-index: 100;
+}
+
+.bell-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 24px 14px;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #111827;
+  z-index: 1;
+}
+
+.bell-new {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #dc2626;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.bell-empty {
+  padding: 20px 24px;
+  color: #6b7280;
+  margin: 0;
+}
+
+.bell-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 24px 14px 46px;
+  background: #fff;
+  border: none;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
 .bell-item:hover { background: #f9fafb; }
-.bell-item.unread { background: #eff6ff; }
-.bell-message { font-size: 14px; }
-.bell-time { font-size: 12px; color: #6b7280; }
+
+.bell-item.unread { background: #e8f0f8; }
+.bell-item.unread:hover { background: #dde8f4; }
+
+/* Blue dot on unread notifications */
+.bell-item.unread::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  top: 21px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2b5b8c;
+}
+
+.bell-message {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.bell-time {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.bell-dropdown::after {
+  content: "Selecting a notification marks it read and opens the project";
+  display: block;
+  padding: 12px 24px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b7280;
+}

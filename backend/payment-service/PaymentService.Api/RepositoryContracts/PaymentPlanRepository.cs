@@ -44,6 +44,15 @@ public class PaymentPlanRepository : IPaymentPlanRepository
                ?? throw new InvalidOperationException($"Payment plan with id {paymentPlanId} not found.");
     }
 
+  public async Task<decimal> GetBudgetByProjectIdAsync(long projectId)
+  {
+      PaymentPlan? paymentPlan = await context.PaymentPlans
+          .FirstOrDefaultAsync(p => p.ProjectId == projectId);
+
+      return paymentPlan?.Budget
+          ?? throw new InvalidOperationException($"Payment plan with projectId {projectId} not found.");
+  }
+
     public IQueryable<PaymentPlan> GetAllPaymentPlans()
     {
         return context.PaymentPlans.AsQueryable();
