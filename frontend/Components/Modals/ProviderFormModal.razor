@@ -7,6 +7,8 @@
        Model="form"
        PrimaryText="@(IsEditing ? "Save changes" : "Add provider")"
        PrimaryDisabled="@(Duplicate is not null)"
+       Busy="saving"
+       BusyText="@(IsEditing ? "Saving..." : "Adding...")"
        OnSubmit="SaveAsync"
        OnClose="OnClose"
        Width="780px">
@@ -131,6 +133,7 @@
     private ProviderDto? loadedProvider;
     private ProviderDto? providerToDelete;
     private bool deleting;
+    private bool saving;
 
     private bool IsEditing => Provider is not null;
 
@@ -203,10 +206,16 @@
 
     private async Task SaveAsync()
     {
-        if (Duplicate is not null) return;
+        if (Duplicate is not null || saving) return;
 
-        var dto = new ProviderDto(TrimmedName);
-
-        await OnSave.InvokeAsync(dto);
+        saving = true;
+        try
+        {
+            await OnSave.InvokeAsync(new ProviderDto(TrimmedName));
+        }
+        finally
+        {
+            saving = false;
+        }
     }
 }
