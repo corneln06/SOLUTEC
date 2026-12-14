@@ -23,7 +23,13 @@
     {
         <div class="bell-backdrop" @onclick="Close"></div>
         <div class="bell-dropdown">
-            <div class="bell-header">Notifications</div>
+            <div class="bell-header">
+                Notifications
+                @if (UnreadCount > 0)
+                {
+                    <span class="bell-new">@UnreadCount new</span>
+                }
+            </div>
             @if (notifications.Count == 0)
             {
                 <p class="bell-empty">No notifications yet.</p>
